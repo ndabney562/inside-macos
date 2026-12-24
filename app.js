@@ -21,10 +21,12 @@ function start(id, i = 0) {
 }
 function home() { stopClock(); closePart(); S.trip = null; S.done = false; w.restore(); if (!w.windows.length) w.show = null; w.reset(); w.tick(150000); mac?.screen(w); mac?.home(); history.replaceState(null, '', location.pathname + location.search); render(); }
 function stopClock() { clearTimeout(timer); sub.forEach(clearTimeout); sub = []; }
+/* With motion turned off a stop is one still picture: the question, where the Mac asks one, or else how the stop ends. */
+const still = i => { const s = stops()[i]; for (let k = s.last; k > first(i); k--) if (DATA.SHOW[S.trip]?.[k]?.ptr === 'yes') return k - 1; return s.last - 1; };
 /* Go to a stop. What happens there plays out on the Mac's own screen, one change after another. */
 function goTo(i) {
   stopClock(); closePart(); S.at = i; S.done = false; const s = stops()[i], a = first(i), n = s.last - a; mac?.stop(i); show(a);
-  const gap = Math.max(750, Math.min(1500, 4200 / n)); let wait = 900; if (reduced) show(s.last - 1); else for (let k = 1; k < n; k++) { wait += DATA.hold(S.trip, a + k - 1, gap); sub.push(setTimeout(() => show(a + k), wait)); }
+  const gap = Math.max(750, Math.min(1500, 4200 / n)); let wait = 900; if (reduced) show(still(i)); else for (let k = 1; k < n; k++) { wait += DATA.hold(S.trip, a + k - 1, gap); sub.push(setTimeout(() => show(a + k), wait)); }
   left = Math.max(s.say.length * 55 + 2600, wait + gap + 1300); render(); clock();
 }
 function show(k) { S.step = k; w.journey(trip(), k); mac?.screen(w); steps(); }
@@ -33,13 +35,13 @@ function forward() { if (S.at < stops().length - 1) goTo(S.at + 1); else { stopC
 
 /* ---------- drawing the page ---------- */
 function render() {
-  const t = trip(), list = stops(), was = document.activeElement?.dataset?.act; document.body.className = [t ? 'trip' : 'home', mac && 'ready', document.body.classList.contains('flat') && 'flat', document.body.classList.contains('turned') && 'turned'].filter(Boolean).join(' ');
+  const t = trip(), list = stops(), was = document.activeElement?.closest?.('#now, #strip') && {...document.activeElement.dataset, strip: !!document.activeElement.closest('#strip')}; document.body.className = [t ? 'trip' : 'home', mac && 'ready', document.body.classList.contains('flat') && 'flat', document.body.classList.contains('turned') && 'turned'].filter(Boolean).join(' ');
   $('#hero').hidden = !!t; $('#now').hidden = !t; const state = i => !t ? '' : i === S.at && !S.done ? 'on' : i > S.at ? 'later' : 'done';
   $('#strip').innerHTML = `<p>When you<br> ${low((t || TRIPS[0]).name)}</p>` + list.map((s, i) => b('stop', i, `<i>${i + 1}</i><span><b>${s.name}</b> <span>${s.sub}</span></span>`, `class="stop ${state(i)}" aria-label="Stop ${i + 1}: ${s.name}. ${s.sub}"${state(i) === 'on' ? ' aria-current="step"' : ''}`)).join('');
   if (t && S.done) { const at = TRIPS.indexOf(t), n = [1, 2].map(k => TRIPS[(at + k) % TRIPS.length]); $('#now').innerHTML = `${b('home', '', 'All actions', 'class="back"')}<h2>And that’s it.</h2><p class="say">${DATA.RECAP[t.id]}</p><div class="keys">${b('trip', n[0].id, `<i aria-hidden="true"></i>${n[0].name}`, 'class="go"')}</div><div class="next">${b('trip', t.id, 'Play it again', 'class="chip"')}${b('all', '', `See all ${TRIPS.length}`, 'class="chip"')}</div>`; }
   else if (t) { const s = list[S.at]; $('#now').innerHTML = `${b('home', '', 'All actions', 'class="back"')}<p class="count"><em>${t.name}</em>, ${S.at + 1} of ${list.length}</p><h2>${s.name}</h2><p class="say">${s.say}</p><p class="seen"></p><div class="timer" aria-hidden="true"><i></i></div><div class="keys">${b('back', '', 'Back', `class="chip"${S.at ? '' : ' disabled'}`)}${b('next', '', S.at === list.length - 1 ? 'Finish' : 'Next', 'class="go"')}${b('play', '', S.playing ? 'Pause' : 'Play', 'class="chip"')}</div><details${S.more ? ' open' : ''}><summary>What macOS is doing</summary><ol></ol></details>`; $('#now details').ontoggle = e => { S.more = e.target.open; }; }
   const said = !t ? '' : S.done ? DATA.RECAP[t.id] : `${list[S.at].name}. ${list[S.at].say}`; if ($('#live').textContent !== said) $('#live').textContent = said; // one lasting element, so screen readers announce it
-  steps(); if (was && t) $(`#now [data-act="${was}"]:not(:disabled)`)?.focus({preventScroll: true});
+  steps(); if (was && t) $(`${was.strip ? '#strip' : '#now'} [data-act="${was.act}"]${was.strip ? `[data-arg="${was.arg}"]` : ''}:not(:disabled)`)?.focus({preventScroll: true}); // was.arg: dataset.arg of a stop
   const seen = new Set(); dots = []; $('#dots').innerHTML = ''; if (!mac) return;
   /* One place can be visited twice: show its current number, or the next one still to come. */
   const order = t ? [S.at, ...list.keys()].filter((i, k, a) => a.indexOf(i) === k) : [...list.keys()];
@@ -79,7 +81,7 @@ const ACT = {
   all: () => { $('#all').showModal(); $('#all-h').focus(); }, shut: () => $('#all').close(), part: openPart, close: () => { closePart(); if (!S.trip) ACT.face(); }, face: () => { turned(false); mac?.reset(); }
 };
 document.addEventListener('click', e => { if (e.target === $('#all')) return $('#all').close(); const el = e.target.closest('[data-act]'); if (el) { if (['trip', 'stop', 'next', 'back', 'home'].includes(el.dataset.act)) turned(false); ACT[el.dataset.act](el.dataset.arg); } });
-document.addEventListener('keydown', e => { if ($('#all').open || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'Escape') { if (!$('#part').hidden) ACT.close(); else if (S.trip) home(); } else if (S.trip && e.target.id !== 'stage') { if (e.key === 'ArrowRight' && !S.done) forward(); else if (e.key === 'ArrowLeft' && S.at) goTo(S.at - 1); } });
+document.addEventListener('keydown', e => { if ($('#all').open || e.metaKey || e.ctrlKey || e.altKey) return; if (e.key === 'Escape') { if (!$('#part').hidden) ACT.close(); else if (S.trip) home(); } else if (S.trip && e.target.id !== 'stage') { if (e.key === 'ArrowRight' && !S.done) forward(); else if (e.key === 'ArrowLeft' && S.at) goTo(S.done ? S.at : S.at - 1); } });
 addEventListener('hashchange', () => { const id = location.hash.slice(1); if (Object.hasOwn(DATA.STOPS, id) && id !== S.trip) start(id); });
 
 const on = {
