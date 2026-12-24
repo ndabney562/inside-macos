@@ -1,17 +1,19 @@
-/* A laptop taken apart in a bright studio. Layers are coloured acrylic; orange is only for what is happening now. */
+/* The workshop: every part, taken apart. Same deep space, white and cyan as the front page. */
+@font-face { font-family: Oxanium; src: url(https://cdn.jsdelivr.net/npm/@fontsource-variable/oxanium@5.3.0/files/oxanium-latin-wght-normal.woff2) format('woff2'); font-weight: 200 800; font-display: swap; }
+@font-face { font-family: Archivo; src: url(https://cdn.jsdelivr.net/npm/@fontsource-variable/archivo@5.3.0/files/archivo-latin-standard-normal.woff2) format('woff2'); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
 :root {
-  --g1: #ffffff; --g2: #cfd6da; --panel: #ffffff; --ink: #14191c; --ink-2: #515c62; --line: #d9dfe2; --soft: #eff2f3; --glass: rgba(255,255,255,.86);
-  --active: #ff6a00; --on-active: #1f0d00; --bad: #b0112b; --good: #11693d;
-  --l-app: #2467e8; --l-fw: #7a45d8; --l-svc: #00a19b; --l-krn: #e5305c; --l-hw: #38434a;
-  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, "Segoe UI", sans-serif;
-  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace; color-scheme: light;
+  --g1: #161a4c; --g2: #060818; --panel: #10163a; --ink: #f0f4ff; --ink-2: #b4bfe6; --line: #3a4684; --soft: #1b2354; --glass: rgba(16,22,58,.88);
+  --active: #2fe0ff; --on-active: #04121f; --bad: #ff8fa6; --good: #62e6a4;
+  --l-app: #2467e8; --l-fw: #7a45d8; --l-svc: #00857f; --l-krn: #b8278f; --l-hw: #7482a8;
+  --sans: Archivo, "Helvetica Neue", Arial, sans-serif;
+  --mono: "SF Mono", ui-monospace, Menlo, Consolas, monospace; color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --g1: #3a4145; --g2: #101315; --panel: #1b2023; --ink: #f1f4f5; --ink-2: #adb8bd; --line: #363e43; --soft: #282f33; --glass: rgba(27,32,35,.86); --bad: #ff8b9b; --good: #6fdba0; --l-hw: #83929a; color-scheme: dark; } }
-:root[data-theme="dark"] { --g1: #3a4145; --g2: #101315; --panel: #1b2023; --ink: #f1f4f5; --ink-2: #adb8bd; --line: #363e43; --soft: #282f33; --glass: rgba(27,32,35,.86); --bad: #ff8b9b; --good: #6fdba0; --l-hw: #83929a; color-scheme: dark; }
+h1, h2, h3 { font-family: Oxanium, Archivo, sans-serif; font-weight: 700; } button.on, a.go { font-weight: 800; }
+.name a.home { font-weight: 800; font-size: .9375rem; color: var(--ink); }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
 html { -webkit-text-size-adjust: 100%; height: 100%; }
-body { margin: 0; height: 100%; overflow: hidden; background: radial-gradient(120% 90% at 45% 30%, var(--g1), var(--g2)); color: var(--ink); font: 16px/1.5 var(--sans); }
+body { margin: 0; height: 100%; overflow: hidden; background: #070a1c url(space.jpg) center / cover no-repeat; color: var(--ink); font: 16px/1.5 var(--sans); }
 #stage { position: fixed; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: grab; outline: 0; opacity: 0; transition: opacity .5s; }
 .ready #stage { opacity: 1; }
 #stage:active { cursor: grabbing; }
@@ -32,7 +34,7 @@ button, a.go, #tools a { cursor: pointer; font-weight: 600; font-size: .9375rem;
 a.go, #tools a { display: inline-flex; align-items: center; }
 button:hover, a.go:hover { background: var(--soft); }
 button[aria-pressed="true"], button.on, a.go { background: var(--active); border-color: var(--active); color: var(--on-active); }
-button.on:hover, a.go:hover { background: #ff8327; }
+button.on:hover, a.go:hover { background: #8ff0ff; }
 button:disabled { opacity: .45; cursor: default; }
 :focus-visible, #stage:focus-visible { outline: 3px solid var(--active); outline-offset: -3px; }
 input[type="text"] { min-height: 44px; font-size: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); padding: 6px 12px; width: 100%; }
@@ -125,9 +127,9 @@ th, td { text-align: left; padding: 6px; border-top: 1px solid var(--line); vert
 .scroll { overflow-x: auto; }
 .key { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .875rem; }
 .key i, .chip i { display: inline-block; width: 13px; height: 13px; border-radius: 4px; margin-right: 6px; vertical-align: -1px; }
-.q-RT { background: #d81e5b; } .q-FIX { background: #7a2f8f; } .q-FG { background: #f26a00; } .q-IN { background: #d9a400; } .q-DF { background: #0089a8; } .q-UT { background: #6f4fc0; } .q-BG { background: #7b888d; }
+.q-RT { background: #d81e5b; } .q-FIX { background: #7a2f8f; } .q-FG { background: #2fe0ff; } .q-IN { background: #c4d64a; } .q-DF { background: #2f7cf6; } .q-UT { background: #6f4fc0; } .q-BG { background: #7b888d; }
 .let { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; margin-right: 8px; color: #fff; font-size: .875rem; }
-.h0 { background: #2467e8; } .h1 { background: #a36800; } .h2 { background: #7a45d8; } .h3 { background: #1f8049; } .h4 { background: #c02e65; } .h5 { background: #5c696f; }
+.h0 { background: #2467e8; } .h1 { background: #00799a; } .h2 { background: #7a45d8; } .h3 { background: #1f8049; } .h4 { background: #c02e65; } .h5 { background: #5c696f; }
 .bits { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; text-align: center; margin-top: 8px; }
 .bits div { background: var(--soft); border-radius: 10px; padding: 6px 2px; font-size: .8125rem; overflow-wrap: anywhere; } .bits b { display: block; font: 700 1rem var(--mono); }
 .gates { margin: 8px 0 0; padding: 0 0 0 26px; } .gates li { padding-bottom: 8px; font-size: .9375rem; } .gates li::marker { font-weight: 700; }

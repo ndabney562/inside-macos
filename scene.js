@@ -6,11 +6,11 @@ import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 
 const {PARTS, PART} = DATA, V = (x, y, z) => new THREE.Vector3(x, y, z);
 const W = 11, D = 8.2;                                    // every layer is this wide and deep
-const TINT = {app: '#2467e8', fw: '#7a45d8', svc: '#00a19b', krn: '#e5305c', hw: '#38434a'};
-const HOT = '#ff6a00', FONT = '-apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif';
-const QC = {RT: '#d81e5b', FIX: '#7a2f8f', FG: '#f26a00', IN: '#d9a400', DF: '#0089a8', UT: '#6f4fc0', BG: '#7b888d'};
-const HUES = ['#2467e8', '#d99000', '#7a45d8', '#1f9254', '#d8437a', '#6d7a81'];
-const APPC = {textedit: '#f0a020', safari: '#1d8fe8', webcontent: '#5a78d8', webnet: '#3a5bc4', music: '#f03e5e', videocall: '#c0392b', terminal: '#22282c', zsh: '#3a444a', download: '#19a463', finder: '#2aa0f0', dock: '#8a5be0', spotlight: '#68757c'};
+const TINT = {app: '#2467e8', fw: '#7a45d8', svc: '#00a19b', krn: '#d42fa6', hw: '#38434a'};
+const HOT = '#2fe0ff', FONT = '-apple-system, "SF Pro Text", "Helvetica Neue", Arial, sans-serif';
+const QC = {RT: '#d81e5b', FIX: '#7a2f8f', FG: '#2fe0ff', IN: '#c4d64a', DF: '#2f7cf6', UT: '#6f4fc0', BG: '#7b888d'};
+const HUES = ['#2467e8', '#00a9c9', '#7a45d8', '#1f9254', '#d8437a', '#6d7a81'];
+const APPC = {textedit: '#7d8cff', safari: '#1d8fe8', webcontent: '#5a78d8', webnet: '#3a5bc4', music: '#f03e5e', videocall: '#c0392b', terminal: '#22282c', zsh: '#3a444a', download: '#19a463', finder: '#2aa0f0', dock: '#8a5be0', spotlight: '#68757c'};
 const Y = {hw: .5, krn: 3.1, svc: 5.7, fw: 7.9, app: 10.1, mac: 13.7};   // heights when lifted apart
 const ORDER = ['hw', 'krn', 'svc', 'fw', 'app'];
 const S = .215;                                           // scale of the working models on the kernel layer
@@ -70,7 +70,7 @@ function create(canvas, tagBox, on) {
     if (layer === 'svc') { put(g, puck, std('#f7fbfb', {roughness: .22})); icon(.62, .25, '#006f6b'); return .38; }
     if (layer === 'krn') {
       if (WORKING.has(id)) { put(g, box(2.4, .12, 2, .06), padMat, 0, .06); return 1; }
-      put(g, box(1.7, .5, 1.5, .1), std('#c91d48'), 0, .25); put(g, box(1.3, .08, 1.1, .04), std('#e5305c'), 0, .52); icon(1, .56, '#ffffff'); return .7;
+      put(g, box(1.7, .5, 1.5, .1), std('#a81f86'), 0, .25); put(g, box(1.3, .08, 1.1, .04), std('#d42fa6'), 0, .52); icon(1, .56, '#ffffff'); return .7;
     }
     const chip = (w, d, x = 0, z = 0, c = '#15191c', h = .22) => put(g, box(w, h, d, .05), std(c, {roughness: .45}), x, h / 2, z);
     if (id === 'cpu') { chip(2.3, 1.9, 0, 0, '#20272b', .3); for (let i = 0; i < 8; i++) { const m = std('#46535a', {roughness: .4}), e = i > 3; cores.push(m); put(g, box(.46, .12, e ? .46 : .82, .04), m, -.79 + (i % 4) * .53, .36, e ? .52 : -.38); } return .6; }
@@ -79,7 +79,7 @@ function create(canvas, tagBox, on) {
     if (id === 'ssd') { chip(1.5, 1.2, 0, -.65); chip(1.5, 1.2, 0, .65); icon(.9, .22, '#aebac0', 0, -.65); icon(.9, .22, '#aebac0', 0, .65); return .5; }
     if (id === 'audio') { const c = put(g, new THREE.CylinderGeometry(.62, .68, .3, 40), std('#1a1f22'), -.65, .15); c.name = 'speaker'; put(g, new THREE.SphereGeometry(.42, 28, 14, 0, 7, 0, 1.2), std('#515d63'), -.65, .02); put(g, box(.95, .3, .95, .1), std('#1a1f22'), .75, .15); put(g, new THREE.SphereGeometry(.36, 28, 16, 0, 7, 0, 1.4), std('#0b2a4a', {roughness: .05, metalness: .3}), .75, .2); return .6; }
     if (id === 'wifi') { put(g, box(1.4, .2, 1, .04), std('#b9c2c6', {metalness: .8, roughness: .35}), 0, .1); icon(.8, .2, '#1b2225'); return .5; }
-    const s = {sep: 1.15, bootrom: .95, iboot: 1.2}[id]; put(g, box(s, .26, s * .85, .05), std({sep: '#0f6d63', bootrom: '#8b6a12', iboot: '#2b4a78'}[id]), 0, .13); icon(s * .7, .26, '#ffffff'); return .5;
+    const s = {sep: 1.15, bootrom: .95, iboot: 1.2}[id]; put(g, box(s, .26, s * .85, .05), std({sep: '#0f6d63', bootrom: '#5a3fa8', iboot: '#2b4a78'}[id]), 0, .13); icon(s * .7, .26, '#ffffff'); return .5;
   }
 
   const shade = tex(128, 128); { const s = shade.g.createRadialGradient(64, 64, 18, 64, 64, 64); s.addColorStop(0, 'rgba(0,0,0,.5)'); s.addColorStop(1, 'rgba(0,0,0,0)'); shade.g.fillStyle = s; shade.g.fillRect(0, 0, 128, 128); }
@@ -95,7 +95,7 @@ function create(canvas, tagBox, on) {
     }
     L.print = tex(1408, 1050); L.sheet = put(L.g, flat(W, D), new THREE.MeshBasicMaterial({map: L.print.t, transparent: true, depthWrite: false, toneMapped: false}), 0, .004); L.sheet.renderOrder = i * 4 + 2;
     L.mats = mats(L.g);
-    if (hw) put(L.g, box(5.6, .1, 4.6, .05), std('#b8c0c3', {metalness: .7, roughness: .4}), -.25, .05, -.1);
+    if (hw) put(L.g, box(5.6, .1, 4.6, .05), std('#8d97cc', {metalness: .7, roughness: .4}), -.25, .05, -.1);
     if (hw) L.mats = mats(L.g);
     for (const id of of(layer)) if (SPOT[id]) {
       const g = new THREE.Group(), [x, z] = SPOT[id], p = parts[id] = {id, layer, g, x, z, lift: 0, tl: 0, fade: 1, tf: 1, live: 1, hot: 0};
@@ -126,12 +126,12 @@ function create(canvas, tagBox, on) {
     const g = pkg.g, k = 1024 / 5.5; g.fillStyle = '#10171b'; g.textAlign = 'center'; g.textBaseline = 'top'; for (const [id, dz] of [['cpu', 1], ['gpu', 1], ['sep', .55], ['bootrom', .47]]) { g.font = `600 ${.27 * k}px ${FONT}`; g.fillText(PART[id].name, (SPOT[id][0] + .25 + 2.75) * k, (SPOT[id][1] + dz + .1 + 2.25) * k); } g.font = `600 ${.24 * k}px ${FONT}`; g.fillText('System on a chip', 4.55 * k, 3.6 * k); }
 
   /* ---------- the laptop itself ---------- */
-  const alu = () => std('#cfd4d6', {metalness: .85, roughness: .34});
+  const alu = () => std('#8f97cc', {metalness: .85, roughness: .34});
   const mac = {g: new THREE.Group(), y: Y.mac, ty: Y.mac, fade: 1, tf: 1}; root.add(mac.g);
   put(mac.g, box(W, .26, D, .12), alu(), 0, .13);
   put(mac.g, box(9.7, .03, 3.75, .015), std('#1b2023', {roughness: .6}), 0, .262, -1.6);
   { const keys = new Inst(mac.g, box(1, 1, 1, .12).translate(0, .5, 0), 90, {roughness: .5}); keys.start(); for (let r = 0; r < 5; r++) for (let c = 0; c < 14; c++) keys.add(-4.45 + c * .685, .27, -3.12 + r * .62, .6, .07, .54, '#2c3337'); for (const [x, w] of [[-4.45, .6], [-3.76, .6], [-3.08, .6], [-2.3, .85], [.35, 4.2], [3, .85], [3.76, .6], [4.45, .6]]) keys.add(x, .27, -.02, w, .07, .54, '#2c3337'); keys.done(); }
-  const pad = put(mac.g, box(4.3, .03, 2.5, .015), std('#bcc3c6', {metalness: .8, roughness: .28}), 0, .265, 2.35);
+  const pad = put(mac.g, box(4.3, .03, 2.5, .015), std('#a3abdc', {metalness: .8, roughness: .28}), 0, .265, 2.35);
   const lid = new THREE.Group(); lid.position.set(0, .2, -D / 2 + .1); lid.rotation.x = -.2; mac.g.add(lid);
   put(lid, box(W, 7.1, .18, .09), alu(), 0, 3.6); put(lid, box(W - .12, 6.98, .03, .015), std('#0a0c0d', {roughness: .25}), 0, 3.6, .09);
   const scr = tex(1280, 800), glass = put(lid, new THREE.PlaneGeometry(10.5, 6.5625), new THREE.MeshBasicMaterial({map: scr.t, toneMapped: false}), 0, 3.63, .112); glass.userData.screen = true; picks.push(glass);
@@ -162,14 +162,14 @@ function create(canvas, tagBox, on) {
       if (w.power === 'boot') { const k = Math.max(.08, Math.min(1, ((sh.n || 9) - 5) / 7)); T('Starting up', 640, 360, 44, '#e6eef0', 600, 'center'); R(440, 420, 400, 14, 7, '#39464b'); R(440, 420, 400 * k, 14, 7, '#ffffff'); }
       if (w.power === 'sleep') T('Asleep', 640, 400, 44, '#47565c', 600, 'center');
     } else {
-      const bg = g.createLinearGradient(0, 0, 1280, 800); bg.addColorStop(0, '#0b3f8f'); bg.addColorStop(.5, '#1a8fc4'); bg.addColorStop(1, '#79d3c4'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 800);
+      const bg = g.createLinearGradient(0, 0, 1280, 800); bg.addColorStop(0, '#1b1160'); bg.addColorStop(.5, '#4a4bef'); bg.addColorStop(1, '#35d6ff'); g.fillStyle = bg; g.fillRect(0, 0, 1280, 800);
       ['rgba(255,255,255,.12)', 'rgba(4,40,110,.28)', 'rgba(255,255,255,.14)'].forEach((c, i) => { g.fillStyle = c; g.beginPath(); g.moveTo(0, 420 + i * 110); g.bezierCurveTo(380, 180 + i * 130, 760, 760 + i * 30, 1280, 330 + i * 130); g.lineTo(1280, 800); g.lineTo(0, 800); g.fill(); });
       if (!w.loggedIn || w.locked) { R(540, 230, 200, 200, 100, 'rgba(255,255,255,.9)'); I('loginwindow', 585, 270, 110, '#23415c'); R(450, 480, 380, 76, 38, '#ffffff'); if (sh.pass) { for (let i = 0; i < 7; i++) R(530 + i * 32, 508, 20, 20, 10, '#10262c'); } else T(w.locked || w.show ? 'Enter password' : 'Log in', 640, 518, 36, '#10262c', 600, 'center'); hits.push({x: 440, y: 200, w: 400, h: 380, act: 'login', arg: ''}); }
       else {
         const front = wins.at(-1), dock = !!w.find('dock');
         R(0, 0, 1280, 44, 0, 'rgba(255,255,255,.82)'); T(APPNAMES[front] || (front === 'spotlight' ? 'Spotlight' : 'Finder'), 26, 23, 25, '#10191d', 700); ['File', 'Edit', 'View'].forEach((s, i) => T(s, 220 + i * 80, 23, 24, '#10191d')); T('9:41', 1254, 23, 24, '#10191d', 500, 'right');
         if (w.cam) { R(1130, 7, 52, 30, 15, '#1fae4b'); R(1140, 14, 20, 16, 4, '#ffffff'); g.beginPath(); g.moveTo(1162, 22); g.lineTo(1173, 14); g.lineTo(1173, 30); g.fill(); }
-        files.slice(0, 4).forEach((f, i) => { const y = 80 + i * 118; if (sh.glowFile === f) { R(1126, y - 14, 128, 118, 16, 'rgba(255,255,255,.35)'); ring(1126, y - 14, 128, 118, 16, '#ffb000'); spot('file', 1190, y + 40); } R(1158, y, 64, 78, 8, '#ffffff'); T(f.split('.').pop().slice(0, 5), 1190, y + 42, 20, '#33505b', 600, 'center'); T(f, 1190, y + 94, 20, '#ffffff', 600, 'center'); });
+        files.slice(0, 4).forEach((f, i) => { const y = 80 + i * 118; if (sh.glowFile === f) { R(1126, y - 14, 128, 118, 16, 'rgba(255,255,255,.35)'); ring(1126, y - 14, 128, 118, 16, '#e056c8'); spot('file', 1190, y + 40); } R(1158, y, 64, 78, 8, '#ffffff'); T(f.split('.').pop().slice(0, 5), 1190, y + 42, 20, '#33505b', 600, 'center'); T(f, 1190, y + 94, 20, '#ffffff', 600, 'center'); });
         if (sh.icon) { const y = 80 + Math.min(4, files.length) * 118; if (sh.click) R(1134, y - 12, 112, 122, 16, 'rgba(255,255,255,.4)'); R(1152, y, 76, 76, 18, APPC.download || '#d8437a'); I('download', 1164, y + 12, 52, '#ffffff'); T('Paint', 1190, y + 94, 22, '#ffffff', 700, 'center'); spot('icon', 1196, y + 44); }
         wins.slice(-4).forEach((id, i, a) => {
           const top = i === a.length - 1, x = 90 + i * 110, y = 84 + i * 52, ww = 640, h = 400; if (top) focus = {x: x + ww / 2, y: y + h / 2};
@@ -197,7 +197,7 @@ function create(canvas, tagBox, on) {
             if (!on) { R(x + ww / 2 - 42, by + 146, 84, 84, 42, w.cam ? '#1fae4b' : '#4a5d68'); I('videocall', x + ww / 2 - 24, by + 164, 48, '#ffffff'); } spot('cam', x + ww / 2 + 10, by + 196);
           } else if (id === 'terminal') {
             const k = sh.term || 4, pr = 'you@your-mac ~ % ', cur = (cx, cy) => R(cx, cy - 18, 16, 36, 2, '#c9f5d9'), tw = T(pr + 'ls', bx, by, 34, '#c9f5d9'); if (k === 1) cur(bx + tw + 6, by); if (k === 2) cur(bx, by + 54); if (k > 2) T(files.join('   ').slice(0, 42), bx, by + 54, 30, '#ffffff'); if (k === 3) cur(bx, by + 108); if (k === 4) cur(bx + T(pr, bx, by + 108, 34, '#c9f5d9') + 2, by + 108);
-          } else { R(bx, by, 170, 120, 12, '#19a463'); R(bx + 190, by + 40, 210, 160, 80, '#f0a020'); R(bx + 90, by + 110, 160, 120, 12, '#d8437a'); }
+          } else { R(bx, by, 170, 120, 12, '#19a463'); R(bx + 190, by + 40, 210, 160, 80, '#e056c8'); R(bx + 90, by + 110, 160, 120, 12, '#d8437a'); }
         });
         const ask = {videocall: ['videocall', '“Video Call” would like to', 'access the camera.', 'Don’t Allow', 'Allow'], download: ['download', '“Paint” was downloaded from the', 'internet. Open it?', 'Cancel', 'Open'], crash: ['textedit', 'TextEdit quit unexpectedly.', '', 'Ignore', 'Reopen'], memory: ['mem', 'Your system has run out of', 'application memory.', '', 'Force Quit…']}[w.ask] || (sh.panel ? ['textedit', 'Save as: Notes.txt', 'Where: Desktop', 'Cancel', 'Save'] : null);
         if (ask) { focus = {x: 640, y: 400}; lift(60, () => R(320, 190, 640, 390, 34, '#f7f9fa')); I(ask[0], 604, 214, 72, '#2467e8'); T(ask[1], 640, 340, 37, '#10191d', 700, 'center'); T(ask[2], 640, 390, 37, '#10191d', 700, 'center'); if (w.ask === 'crash') [['Ignore', 350, 170], ['Report…', 535, 190]].forEach(([s, x, a]) => { R(x, 470, a, 76, 20, '#dfe5e8'); T(s, x + a / 2, 509, 31, '#10191d', 600, 'center'); }); else if (ask[3]) { R(370, 470, 260, 76, 20, '#dfe5e8'); T(ask[3], 500, 509, 33, '#10191d', 600, 'center'); } const yx = w.ask === 'crash' ? 740 : ask[3] ? 650 : 510, yw = w.ask === 'crash' ? 190 : 260; R(yx, 470, yw, 76, 20, '#2467e8'); T(ask[4], yx + yw / 2, 509, 33, '#ffffff', 600, 'center'); spot('yes', yx + 180, 516); }
@@ -210,7 +210,7 @@ function create(canvas, tagBox, on) {
           if (sh.press || (sh.bounce && !sh.check)) focus = {x: spots['dock:' + (sh.press || sh.bounce)].x, y: 640};
         }
         const at = spots[sh.ptr]; if (at) {
-          if (sh.click) { ring(at.x - 40, at.y - 40, 80, 80, 40, '#ffb000', 7); ring(at.x - 60, at.y - 60, 120, 120, 60, 'rgba(255,176,0,.5)', 5); }
+          if (sh.click) { ring(at.x - 40, at.y - 40, 80, 80, 40, '#e056c8', 7); ring(at.x - 60, at.y - 60, 120, 120, 60, 'rgba(224,86,200,.5)', 5); }
           g.save(); g.translate(at.x, at.y); g.scale(1.9, 1.9); g.beginPath(); [[0, 0], [0, 26], [6.5, 20.5], [11, 30], [15.5, 28], [11, 18.8], [19, 18.5]].forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fillStyle = '#0a0c0d'; g.strokeStyle = '#ffffff'; g.lineWidth = 2.2; g.lineJoin = 'round'; g.fill(); g.stroke(); g.restore();
           if (sh.click && !w.ask && !sh.panel && !sh.fq) focus = at;
         }
@@ -224,12 +224,12 @@ function create(canvas, tagBox, on) {
   /* ---------- the working models on the kernel layer ---------- */
   const lab = {}; for (const id of WORKING) { const g = lab[id] = new THREE.Group(); g.scale.setScalar(S); g.position.y = .125; parts[id].g.add(g); }
   const letters = (g, cols, rows, cell, y, x0, z0) => { const t = tex(cols * 64, rows * 64); put(g, flat(cols * cell, rows * cell), new THREE.MeshBasicMaterial({map: t.t, transparent: true, depthWrite: false, toneMapped: false}), x0 + cols * cell / 2, y, z0 + rows * cell / 2); return {clear() { t.g.clearRect(0, 0, t.c.width, t.c.height); t.g.font = `700 34px ${FONT}`; t.g.textAlign = 'center'; t.g.textBaseline = 'middle'; }, at(i, s, color) { t.g.fillStyle = color; t.g.fillText(s, (i % cols) * 64 + 32, Math.floor(i / cols) * 64 + 34); }, done() { t.t.needsUpdate = true; }}; };
-  const IDLE = '#d5dadd', sync = {};
+  const IDLE = '#4253a3', sync = {};
 
   { // scheduler: eight lanes, time flows away from the cores
     const g = lab.sched, bars = new Inst(g, unit, 900), core = new Inst(g, soft, 8, {roughness: .2}), lane = new Inst(g, unit, 8, {roughness: .7}), wait = new Inst(g, disc, 140);
     const lx = i => i < 4 ? -4.55 + i * 1.12 : .95 + (i - 4) * 1.12;
-    lane.start(); for (let i = 0; i < 8; i++) lane.add(lx(i), 0, -1.6, .96, .06, 5.4, '#e9dfe3'); lane.done();
+    lane.start(); for (let i = 0; i < 8; i++) lane.add(lx(i), 0, -1.6, .96, .06, 5.4, '#1d2759'); lane.done();
     sync.sched = w => {
       const s = w.sched, all = [...s.P.cores, ...s.E.cores], span = 120000, from = s.now - span; bars.start(); core.start(); wait.start();
       all.forEach((k, i) => {
@@ -242,7 +242,7 @@ function create(canvas, tagBox, on) {
   }
   { // memory: 64 frames, and a stack of what went to swap
     const g = lab.vm, cube = new Inst(g, soft, 64), swap = new Inst(g, soft, 60), t = letters(g, 8, 8, .98, .92, -5, -3.92), t2 = letters(g, 8, 8, .98, .5, -5, -3.92);
-    const col = {wired: '#38434a', active: '#2467e8', inactive: '#9dc0f5', comp: '#7a45d8', free: '#ece6e8'};
+    const col = {wired: '#46559c', active: '#2467e8', inactive: '#9dc0f5', comp: '#7a45d8', free: '#2a3673'};
     sync.vm = (w, owner) => {
       const v = w.vm; cube.start(); swap.start(); t.clear(); t2.clear();
       v.f.forEach((x, i) => { const free = x.st === 'free', low = x.st === 'inactive'; cube.add(-4.51 + (i % 8) * .98, 0, -3.43 + Math.floor(i / 8) * .98, .88, free ? .1 : low ? .48 : .9, .88, x.file && x.st === 'active' ? '#00a19b' : x.file && low ? '#8fd6d2' : col[x.st]);
@@ -255,8 +255,8 @@ function create(canvas, tagBox, on) {
     const g = lab.apfs, cube = new Inst(g, soft, 200), t = letters(g, 12, 8, .84, .82, -5.04, -3.36), t2 = letters(g, 12, 8, .84, .34, -5.04, -3.36);
     sync.apfs = w => {
       const f = w.fs, u = f.used(); cube.start(); t.clear(); t2.clear();
-      for (let i = 0; i < f.n; i++) { const x = u.get(i); let c = '#ece6e8', h = .1;
-        if (x) { const n = x.live[0] || x.snap[0] || x.old[0], live = x.live.length, hue = n === 'tree' ? '#38434a' : HUES[f.live.files[n]?.hue ?? f.disk.files[n]?.hue ?? 5]; h = live ? .8 : .32; c = live ? hue : '#' + C.set(hue).lerp(new THREE.Color('#ffffff'), .68).getHexString(); (live ? t : t2).at(i, live > 1 ? '2+' : n === 'tree' ? 'T' : n[0], live ? '#ffffff' : '#0d1418'); if (x.snap.length) { cube.add(-4.62 + (i % 12) * .84, 0, -2.94 + Math.floor(i / 12) * .84, .82, .2, .82, '#0d1418'); } }
+      for (let i = 0; i < f.n; i++) { const x = u.get(i); let c = '#2a3673', h = .1;
+        if (x) { const n = x.live[0] || x.snap[0] || x.old[0], live = x.live.length, hue = n === 'tree' ? '#46559c' : HUES[f.live.files[n]?.hue ?? f.disk.files[n]?.hue ?? 5]; h = live ? .8 : .32; c = live ? hue : '#' + C.set(hue).lerp(new THREE.Color('#232e66'), .62).getHexString(); (live ? t : t2).at(i, live > 1 ? '2+' : n === 'tree' ? 'T' : n[0], '#ffffff'); if (x.snap.length) { cube.add(-4.62 + (i % 12) * .84, 0, -2.94 + Math.floor(i / 12) * .84, .82, .2, .82, '#0d1418'); } }
         cube.add(-4.62 + (i % 12) * .84, 0, -2.94 + Math.floor(i / 12) * .84, x?.snap.length ? .66 : .74, h, x?.snap.length ? .66 : .74, c); }
       cube.done(); t.done(); t2.done();
     };
@@ -265,10 +265,10 @@ function create(canvas, tagBox, on) {
     const g = lab.mach, b = new Inst(g, soft, 60), pins = new Inst(g, disc, 40);
     sync.mach = w => {
       const p = w.ipc; b.start(); pins.start();
-      b.add(-4, 0, .9, 1.7, 1.5, 1.7, '#2467e8'); b.add(4, 0, .9, 1.7, p.up ? 1.5 : .18, 1.7, p.up ? '#00a19b' : IDLE); b.add(0, 0, -2.7, 2.6, 1.1, 1.3, '#38434a');
-      b.add(0, 0, .9, 5.3, .12, 1.4, '#e9dfe3'); for (let i = 0; i < p.svc.limit; i++) { const x = 2 - i * 1; b.add(x, .12, .9, .9, .06, 1.15, '#cfc3c8'); if (p.svc.q[i]) b.add(x, .18, .9, .74, .5, .9, HOT); }
+      b.add(-4, 0, .9, 1.7, 1.5, 1.7, '#2467e8'); b.add(4, 0, .9, 1.7, p.up ? 1.5 : .18, 1.7, p.up ? '#00a19b' : IDLE); b.add(0, 0, -2.7, 2.6, 1.1, 1.3, '#46559c');
+      b.add(0, 0, .9, 5.3, .12, 1.4, '#1d2759'); for (let i = 0; i < p.svc.limit; i++) { const x = 2 - i * 1; b.add(x, .12, .9, .9, .06, 1.15, '#31407f'); if (p.svc.q[i]) b.add(x, .18, .9, .74, .5, .9, HOT); }
       if (p.got) b.add(4, 1.5, .9, .9, .45, .9, HOT);
-      const rc = {R: '#e5305c', S: '#1f9254', O: '#d9a400', D: '#0d1418'}, at = {app: [-5, 2.7], server: [3, 2.7], launchd: [1.9, -2.7]};
+      const rc = {R: '#e5305c', S: '#1f9254', O: '#c4d64a', D: '#0d1418'}, at = {app: [-5, 2.7], server: [3, 2.7], launchd: [1.9, -2.7]};
       for (const k of ['app', 'launchd', 'server']) p.t[k].slice(0, 6).forEach((x, i) => pins.add(at[k][0] + (i % 3) * .85, 0, at[k][1] + Math.floor(i / 3) * .8, .66, x.r === 'R' ? .55 : .3, .66, rc[x.r]));
       b.done(); pins.done();
     };
@@ -277,7 +277,7 @@ function create(canvas, tagBox, on) {
     const g = lab.drivers, b = new Inst(g, soft, 40), d = new Inst(g, disc, 12), v = new Inst(g, unit, 40, {transparent: true, opacity: .3, depthWrite: false}), head = put(g, new THREE.BoxGeometry(.06, 1.7, 7.4), std(HOT, {emissive: HOT, emissiveIntensity: .5}), 0, .85);
     sync.drivers = (w, r) => {
       const end = r.frames.at(-1).d, X = t => -5 + t / end * 10; b.start(); d.start(); v.start(); lab.drivers.end = 1;
-      const n = Math.round(end / r.T), skip = Math.ceil(n / 36); for (let i = 0; i <= n; i += skip) v.add(X(i * r.T), 0, 0, .035, 1.2, 7.4, '#38434a');
+      const n = Math.round(end / r.T), skip = Math.ceil(n / 36); for (let i = 0; i <= n; i += skip) v.add(X(i * r.T), 0, 0, .035, 1.2, 7.4, '#46559c');
       [['s', 'e', '#2467e8', -2.7], ['ss', 'se', '#00a19b', -1], ['gs', 'ge', '#7a45d8', .7]].forEach(([a, z, c, y]) => r.frames.forEach(f => { const l = X(f[z]) - X(f[a]); b.add(X(f[a]) + l / 2, 0, y, Math.max(.05, l - .04), .75, 1.1, c); }));
       r.frames.forEach(f => d.add(Math.min(4.8, X(f.d)), 0, 2.7, .7, f.hitch ? .9 : .4, .7, f.hitch ? '#c4122f' : '#1f9254')); b.done(); d.done(); v.done();
     }; lab.drivers.head = head;
@@ -286,8 +286,8 @@ function create(canvas, tagBox, on) {
     const g = lab.mac, b = new Inst(g, unit, 90), cube = [-1, 1].map(() => put(g, box(.95, .95, .95, .14), std(HOT), -5, .55)); g.goal = [{x: -5}, {x: -5}];
     sync.mac = (w, a, c) => {
       b.start(); [a, c].forEach((v, k) => {
-        const z = k ? 2 : -2; b.add(0, 0, z, 10.4, .08, 2, '#e9dfe3'); let stop = null;
-        v.r.forEach((q, i) => { const x = -3.1 + i * 1.75, bad = q.ok === false, col = bad ? '#c4122f' : q.ok === null ? '#8b979c' : '#1f9254'; if (bad && stop === null) stop = x; for (const s of [-1, 1]) b.add(x, 0, z + s * .92, .28, 1.75, .2, col); b.add(x, 1.7, z, .3, .24, 2.05, col); if (bad) { b.add(x, .1, z, .16, 1.6, 1.7, '#e0566c'); } });
+        const z = k ? 2 : -2; b.add(0, 0, z, 10.4, .08, 2, '#1d2759'); let stop = null;
+        v.r.forEach((q, i) => { const x = -3.1 + i * 1.75, bad = q.ok === false, col = bad ? '#c4122f' : q.ok === null ? '#5b6bb5' : '#1f9254'; if (bad && stop === null) stop = x; for (const s of [-1, 1]) b.add(x, 0, z + s * .92, .28, 1.75, .2, col); b.add(x, 1.7, z, .3, .24, 2.05, col); if (bad) { b.add(x, .1, z, .16, 1.6, 1.7, '#e0566c'); } });
         const goal = stop === null ? 4.6 : stop - .75; cube[k].position.z = z; if (g.goal[k].x !== goal) { g.goal[k].x = goal; cube[k].position.x = reduced ? goal : -4.7; } }); b.done();
     }; g.cubes = cube;
   }
@@ -295,7 +295,7 @@ function create(canvas, tagBox, on) {
   /* ---------- the signal that travels during a journey ---------- */
   const wires = new THREE.Group(); root.add(wires);
   const ball = put(root, new THREE.SphereGeometry(.17, 24, 16), std('#ffffff', {emissive: HOT, emissiveIntensity: 1.1, color: HOT})); ball.visible = false;
-  const glow = (() => { const t = tex(128, 128), r = t.g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(255,122,20,.95)'); r.addColorStop(.35, 'rgba(255,106,0,.4)'); r.addColorStop(1, 'rgba(255,106,0,0)'); t.g.fillStyle = r; t.g.fillRect(0, 0, 128, 128); const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t.t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false})); s.scale.setScalar(1.5); s.renderOrder = 60; ball.add(s); return s; })();
+  const glow = (() => { const t = tex(128, 128), r = t.g.createRadialGradient(64, 64, 4, 64, 64, 64); r.addColorStop(0, 'rgba(150,240,255,.95)'); r.addColorStop(.35, 'rgba(47,224,255,.4)'); r.addColorStop(1, 'rgba(47,224,255,0)'); t.g.fillStyle = r; t.g.fillRect(0, 0, 128, 128); const s = new THREE.Sprite(new THREE.SpriteMaterial({map: t.t, transparent: true, depthWrite: false, depthTest: false, toneMapped: false})); s.scale.setScalar(1.5); s.renderOrder = 60; ball.add(s); return s; })();
   const rings = [0, 1].map(() => { const m = put(root, new THREE.TorusGeometry(1, .06, 10, 60).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({color: HOT, transparent: true, toneMapped: false})); m.visible = false; m.renderOrder = 40; return m; });
   const radius = id => ({app: 1.05, fw: 1.25, svc: .62, krn: WORKING.has(id) ? 1.5 : 1.15, hw: 1.3}[PART[id].layer]);
   const anchor = id => {                                  // where a part is once everything has settled
@@ -308,7 +308,7 @@ function create(canvas, tagBox, on) {
     const A = anchor(a), B = anchor(b), same = Math.abs(A.y - B.y) < 1.2, far = A.distanceTo(B);
     const c = a === b ? new THREE.CubicBezierCurve3(A, A.clone().add(V(-1.6, 1.9, .2)), A.clone().add(V(1.6, 1.9, .2)), A) : same ? new THREE.CubicBezierCurve3(A, A.clone().add(V(0, .7 + far * .22, .3)), B.clone().add(V(0, .7 + far * .22, .3)), B)
       : new THREE.CubicBezierCurve3(A, A.clone().add(V(0, A.y > B.y ? .5 : 1.1, 2.4)), B.clone().add(V(0, B.y > A.y ? -.6 : 1.8, 2.4)), B);
-    const m = put(wires, new THREE.TubeGeometry(c, 60, hot ? .075 : .04, 8), new THREE.MeshBasicMaterial({color: hot ? HOT : '#ffa565', transparent: true, opacity: hot ? 1 : .28, toneMapped: false})); m.renderOrder = 45; m.userData.n = m.geometry.index.count; return {c, m};
+    const m = put(wires, new THREE.TubeGeometry(c, 60, hot ? .075 : .04, 8), new THREE.MeshBasicMaterial({color: hot ? HOT : '#7fb8ff', transparent: true, opacity: hot ? 1 : .28, toneMapped: false})); m.renderOrder = 45; m.userData.n = m.geometry.index.count; return {c, m};
   }
 
   /* ---------- camera ---------- */
@@ -420,7 +420,7 @@ function create(canvas, tagBox, on) {
 
   const api = {
     size(w, h, i) { const same = w === vw && h === vh && ['t', 'r', 'b', 'l'].every(k => Math.abs(i[k] - inset[k]) < 2); inset.box = i.box; if (same) return; const first = vw === 1; vw = w; vh = h; inset = i; cam.aspect = w / h; gl.setSize(w, h, false); lens(); cam.updateProjectionMatrix(); if (shot && !first) aim(500); wake(); },
-    theme(d) { dark = d; scene.environmentIntensity = d ? .55 : .95; sun.intensity = d ? 1.1 : 1.7; padMat.color.set(d ? '#5a3a45' : '#fbe6ec'); ORDER.forEach(id => print(layers[id])); wake(); },
+    theme(d) { dark = d; scene.environmentIntensity = d ? .55 : .95; sun.intensity = d ? 1.1 : 1.7; padMat.color.set(d ? '#3a3468' : '#fbe6ec'); ORDER.forEach(id => print(layers[id])); wake(); },
     view(m, f = null, ms) { mode = m; focus = f; if (m !== 'whole' || f) { spin = false; open = true; } arrange(); aim(ms); },
     select(id) { sel = id; arrange(); },
     get open() { return open; }, setOpen(o, ms = 1500) { open = o; arrange(); aim(ms); },

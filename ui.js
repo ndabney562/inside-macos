@@ -104,7 +104,7 @@ VIEWS.memory = {
     const v = w.vm, level = v.level();
     set('#mstats', `<div><b class="${level === 'normal' ? 'good' : 'bad'}">${{normal: 'Fine', warning: 'Tight', critical: 'Very tight'}[level] || level}</b><span>right now</span></div><div><b>${v.count('free')}</b><span>free</span></div><div><b>${v.stored('zip')}</b><span>squeezed</span></div><div><b>${v.stored('swap')}</b><span>moved to disk</span></div>`);
     const names = [...v.pt.keys()];
-    set('#mkey', '<span><i style="background:#38434a"></i>wired for the kernel</span><span><i style="background:#2467e8"></i>in use</span><span><i style="background:#00a19b"></i>from a file</span><span><i style="background:#9dc0f5"></i>low and pale: idle</span><span><i style="background:#7a45d8"></i>compressor</span><span>2+ shared</span>' + names.map(n => `<span><b>${OWNER[n] || '•'}</b> ${esc(pname(n))}</span>`).join(''));
+    set('#mkey', '<span><i style="background:#46559c"></i>wired for the kernel</span><span><i style="background:#2467e8"></i>in use</span><span><i style="background:#00a19b"></i>from a file</span><span><i style="background:#9dc0f5"></i>low and pale: idle</span><span><i style="background:#7a45d8"></i>compressor</span><span>2+ shared</span>' + names.map(n => `<span><b>${OWNER[n] || '•'}</b> ${esc(pname(n))}</span>`).join(''));
     if (!names.includes(S.mproc)) S.mproc = names.includes('textedit') ? 'textedit' : names[0] || 'textedit';
     set('#mname', esc(pname(S.mproc)));
     set('#mprocs', [...new Set([...names, 'textedit'])].filter(n => n !== 'hog').map(n => b('mproc', n, esc(pname(n)), `aria-pressed="${n === S.mproc}"`)).join(''));
@@ -131,8 +131,8 @@ VIEWS.messages = {
   label: 'Messages',
   latest: () => DATA.easy(w.ipc.log[0]?.s || '') || 'Press 1, then 2. What happens shows here.',
   build: () => `
-    <section class="panel"><h2>How programs talk</h2><p class="lead">Programs cannot reach into each other, so they pass notes through the core of macOS. Press the orange button each time to send one and get an answer.</p><div class="row">${b('ipc', 'lookup', '1. Look up the service')}${b('ipc', 'send', '2. Send a request')}${b('ipc', 'receive', '3. Service takes it')}${b('ipc', 'answer', '4. Service replies')}${b('ipc', 'crash', 'Crash the service')}${b('ipc', 'reset', 'Start over')}</div><details class="keys"><summary>What the blocks mean</summary><p class="sub">Programs send Mach messages to ports, and only with a right from the kernel. Orange blocks are messages. Pins are rights: red receive, green send, yellow send-once.</p></details></section>
-    <section class="panel"><h3>The waiting line</h3><p class="sub">The orange blocks are notes waiting to be read. Only 5 fit, so whoever sends a sixth has to wait.</p><p id="svc"></p></section>
+    <section class="panel"><h2>How programs talk</h2><p class="lead">Programs cannot reach into each other, so they pass notes through the core of macOS. Press the bright button each time to send one and get an answer.</p><div class="row">${b('ipc', 'lookup', '1. Look up the service')}${b('ipc', 'send', '2. Send a request')}${b('ipc', 'receive', '3. Service takes it')}${b('ipc', 'answer', '4. Service replies')}${b('ipc', 'crash', 'Crash the service')}${b('ipc', 'reset', 'Start over')}</div><details class="keys"><summary>What the blocks mean</summary><p class="sub">Programs send Mach messages to ports, and only with a right from the kernel. Bright blocks are messages. Pins are rights: red receive, green send, yellow send-once.</p></details></section>
+    <section class="panel"><h3>The waiting line</h3><p class="sub">The bright blocks are notes waiting to be read. Only 5 fit, so whoever sends a sixth has to wait.</p><p id="svc"></p></section>
     <section class="panel"><h3>What happened</h3><ul id="ilog" class="log"></ul>${techLog('itech')}</section>
     <section class="panel"><details class="keys"><summary>The technical version: who may message whom</summary><div id="tables"></div></details></section>
     ${foot()}`,
@@ -149,7 +149,7 @@ VIEWS.storage = {
   label: 'Storage',
   latest: () => DATA.easy(w.fs.log[0] || '') || 'Change or copy a file. What the disk does shows here.',
   build: () => `
-    <section class="panel"><h2>A disk that copies before it changes</h2><p class="lead">The disk writes changes to an empty spot, then switches to the new version in one step. So copies are instant, and a power cut should not ruin what was there. Change a file, then pull the plug.</p><div class="row">${b('fs', 'change', 'Change a file', 'class="on"')}${b('fs', 'crash', 'Pull the plug')}</div><details class="keys"><summary>What the blocks mean</summary><p class="sub">Letters are files: R for Report, P for Photo, T for the file tree, 2+ for shared. Low, pale blocks are old versions. A black base is kept by a snapshot.</p></details></section>
+    <section class="panel"><h2>A disk that copies before it changes</h2><p class="lead">The disk writes changes to an empty spot, then switches to the new version in one step. So copies are instant, and a power cut should not ruin what was there. Change a file, then pull the plug.</p><div class="row">${b('fs', 'change', 'Change a file', 'class="on"')}${b('fs', 'crash', 'Pull the plug')}</div><details class="keys"><summary>What the blocks mean</summary><p class="sub">Letters are files: R for Report, P for Photo, T for the file tree, 2+ for shared. Low, dim blocks are old versions. A black base is kept by a snapshot.</p></details></section>
     <div class="cols">
       <section class="panel"><h3>Files</h3><ul id="files" class="plist" style="padding:0"></ul><div class="row" style="margin-top:8px">${b('fs', 'new', 'New file')}${b('fs', 'snap', 'Remember this moment')}${b('fs', 'unsnap', 'Forget the oldest moment')}${b('fs', 'commit', 'Make it final')}</div><p id="pend" class="sub" style="margin-top:8px"></p></section>
       <section class="panel"><h3>What happened</h3><ul id="flog" class="log"></ul>${techLog('ftech')}</section>
@@ -177,7 +177,7 @@ VIEWS.screen = {
       <h4>Or set it yourself</h4><div class="row">${b('hz', '60', '60 pictures a second')}${b('hz', '120', '120 pictures a second')}</div>
       ${[['app', 'The app decides what to show'], ['srv', 'macOS combines the windows'], ['gpu', 'The graphics chip draws it']].map(([k, n]) => `<label for="r-${k}">${n}: <b class="num" id="v-${k}"></b></label><input type="range" id="r-${k}" min="1" max="30" step="1" value="${S[k]}">`).join('')}
       <div class="stats" id="fstats"></div></section>
-    <section class="panel"><h3>What the blocks mean</h3><p>Time runs left to right for ten pictures, and the orange wall sweeps along with it. Each thin wall is a moment when the screen can change. A disc on the front row is a picture appearing: green on time, tall and red when late.</p></section>${foot()}`,
+    <section class="panel"><h3>What the blocks mean</h3><p>Time runs left to right for ten pictures, and the bright wall sweeps along with it. Each thin wall is a moment when the screen can change. A disc on the front row is a picture appearing: green on time, tall and red when late.</p></section>${foot()}`,
   update() {
     set('#slow', S.app > 20 ? 'Back to normal' : 'Give the app too much to draw'); for (const k of ['app', 'srv', 'gpu']) $('#r-' + k).value = S[k];
     set('#v-app', S.app + ' ms'); set('#v-srv', S.srv + ' ms'); set('#v-gpu', S.gpu + ' ms');
@@ -252,6 +252,7 @@ VIEWS.accuracy = {
         <li>Some services run once for the system and once for you. Only one copy is shown.</li>
         <li>Search is shown as it works on a Mac without Siri AI. With Siri AI on, macOS 27 uses a different program for it.</li>
         <li>Video Call and Paint are invented apps, standing in for ones from other makers.</li>
+        <li>On the opened Mac, the glowing path shows the order things happen in, not real wires. The parts are placed and sized to be easy to see, and do not copy one Mac model.</li>
         <li>Journeys show the main path. Real ones have more messages, caching and special cases.</li>
         <li>Process numbers are invented, and only a few of the real processes appear.</li>
       </ul></section>
@@ -302,15 +303,15 @@ function tagList() {
   if (S.done) return [];
   if (t) { const [a, z] = t.steps[S.step]; return [...(a === z ? [] : [{text: PART[a].name, sub: AKA[a], cls: 'from', at: stage.at(a), up: 34}]), {text: PART[z].name, sub: AKA[z], cls: 'to', at: stage.at(z), up: 38}]; }
   if (view === 'machine' && S.part) return [{text: PART[S.part].name, sub: AKA[S.part], cls: 'to', at: stage.at(S.part), up: 40}];
-  if (view === 'processor') return [...'0123'].map((n, i) => ({text: 'P' + n, cls: 'sm', at: L('sched', -4.55 + i * 1.12, 1.9, 2.1)})).concat([...'0123'].map((n, i) => ({text: 'E' + n, cls: 'sm', at: L('sched', .95 + i * 1.12, 1.4, 2.1)})));
+  if (view === 'processor') return [...'0123'].map((n, i) => ({text: 'P' + n, cls: 'sm', at: L('sched', -4.55 + i * 1.12, 1.9, 2.1)})).concat([...'0123'].map((n, i) => ({text: 'E' + n, cls: 'sm', at: L('sched', .95 + i * 1.12, 1.4, 2.1)}))).concat({text: 'What each core just did', cls: 'sm', at: L('sched', -.5, .3, -4.9)});
   if (view === 'memory') { // name the first cube of each kind that matters here
-    const at = (f, text, last) => { const i = last ? w.vm.f.findLastIndex(f) : w.vm.f.findIndex(f); return i < 0 ? [] : [{text, cls: 'sm', at: L('vm', -4.51 + (i % 8) * .98, 1.5, -3.43 + Math.floor(i / 8) * .98)}]; };
+    let up = 0; const at = (f, text, last) => { const i = last ? w.vm.f.findLastIndex(f) : w.vm.f.findIndex(f); return i < 0 ? [] : [{text, cls: 'sm', at: L('vm', -4.51 + (i % 8) * .98, 1.5 + (up++ % 2) * 1.5, -3.43 + Math.floor(i / 8) * .98)}]; };
     return [...at(x => x.st === 'wired', 'The kernel'), ...at(x => x.own.some(o => o.p === 'hog'), 'The hungry app'), ...at(x => x.st === 'comp', 'Squeezed'), ...at(x => x.st === 'free', 'Free', true), ...(w.vm.swap.length ? [{text: 'Spilled onto the disk', cls: 'sm', at: L('vm', 4.2, 1, -1.6)}] : [])]; }
-  if (view === 'storage') { const u = w.fs.used(), seen = new Set(), out = []; for (let i = 0; i < w.fs.n && out.length < 5; i++) { const x = u.get(i), n = x && (x.live[0] || (x.old.length || x.snap.length ? 'old' : 0)); if (!n || seen.has(n)) continue; seen.add(n); out.push({text: {tree: 'List of files', old: 'Old version'}[n] || n, cls: 'sm', at: L('apfs', -4.62 + (i % 12) * .84, 1.4, -2.94 + Math.floor(i / 12) * .84)}); } return out; }
-  if (view === 'messages') return [{text: 'Your app', sub: 'asks for help', at: L('mach', -4, 2.6, .9)}, {text: 'The service', sub: w.ipc.up ? 'does the work' : 'not running yet', at: L('mach', 4, 2.6, .9)}, {text: 'launchd', sub: 'introduces them', at: L('mach', 0, 2.1, -2.7)}, {text: 'Messages wait here', cls: 'sm', at: L('mach', 0, .1, 2.3)}];
+  if (view === 'storage') { const u = w.fs.used(), seen = new Set(), out = []; for (let i = 0; i < w.fs.n && out.length < 5; i++) { const x = u.get(i), n = x && (x.live[0] || (x.old.length || x.snap.length ? 'old' : 0)); if (!n || seen.has(n)) continue; seen.add(n); out.push({text: {tree: 'List of files', old: 'Old version'}[n] || n, cls: 'sm', at: L('apfs', -4.62 + (i % 12) * .84, 1.4 + (out.length % 2) * 1.3, -2.94 + Math.floor(i / 12) * .84)}); } return out; }
+  if (view === 'messages') return [{text: 'Your app', sub: 'asks for help', at: L('mach', -4, 2.6, .9)}, {text: 'The service', sub: w.ipc.up ? 'does the work' : 'not running yet', at: L('mach', 4, 2.6, .9)}, {text: 'launchd', sub: 'introduces them', at: L('mach', 0, 2.1, -2.7)}, {text: w.ipc.svc.q.length ? 'Messages wait here' : 'Messages wait here (none yet)', cls: 'sm', at: L('mach', 0, .1, 2.3)}, {text: 'Green: may send. Red: may receive', cls: 'sm', at: L('mach', -1.2, .1, 4.1)}];
   if (view === 'screen') return [['App', -2.7], ['WindowServer', -1], ['GPU', .7], ['Shown', 2.7]].map(([n, z]) => ({text: n, cls: 'sm', at: L('drivers', -4.6, 1.3, z)})).concat({text: 'Time runs this way →', cls: 'sm', at: L('drivers', 1.5, .1, 3.9)});
-  if (view === 'security') return [Sim.launch(S.sec), Sim.access(S.sec)].flatMap((r, k) => [{text: k ? 'An app tries something' : 'Opening an app', at: L('mac', -3.6, .2, k ? 3.7 : -3.7)}, ...r.r.map((g, i) => ({text: i + 1, cls: 'sm ' + (g.ok === false ? 'no' : ''), at: L('mac', -3.1 + i * 1.75, 2.5, k ? 2 : -2)}))]);
-  if (view === 'machine' && !S.layer && stage.open && (wide() || !S.big)) return LAYERS.map(([id, n]) => ({text: n, sub: DATA.LAYAKA[id], cls: 'layer', act: 'layer', arg: id, edge: true, at: stage.edge(id)}));
+  if (view === 'security') return [Sim.launch(S.sec), Sim.access(S.sec)].flatMap((r, k) => [{text: k ? 'An app tries something' : 'Opening an app', at: L('mac', -3.6, .2, k ? 4.3 : -4.6)}, ...r.r.map((g, i) => ({text: i + 1, cls: 'sm ' + (g.ok === false ? 'no' : ''), at: L('mac', -3.1 + i * 1.75, 2.5, k ? 2 : -2)}))]);
+  if (view === 'machine' && !S.layer && stage.open && (wide() || !S.big)) return LAYERS.map(([id, n]) => ({text: n, sub: wide() ? DATA.LAYAKA[id] : '', cls: 'layer', act: 'layer', arg: id, edge: true, at: stage.edge(id)}));
   return [];
 }
 function sync(light) {
@@ -341,11 +342,11 @@ function mini(c, at, changed) {
   if (S.mini || pic.at.full) g.drawImage(pic.c, 0, 0, 960, 600); else { const x = Math.max(0, Math.min(1280 - 860, pic.at.x - 430)), y = Math.max(0, Math.min(800 - 538, pic.at.y - 269)); g.drawImage(pic.c, x, y, 860, 538, 0, 0, 960, 600); }
   if (changed && !m.hidden && !reduced) m.animate([{outlineColor: 'var(--active)', transform: 'scale(1.12)'}, {outlineColor: 'var(--active)', transform: 'none', offset: .3}, {outlineColor: 'transparent', transform: 'none'}], 1800);
 }
-const isDark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+const isDark = () => true;
 function attach() {
   stage = window.createStage($('#stage'), $('#tags'), {act: (a, x) => act(a, x), part: id => act('part', id), layer: id => act(S.layer === id ? 'whole' : 'layer', id), mac: id => { if (!stage.open) act('lift'); else act('part', id); }, hover: () => {}, screen: mini});
   if (!stage) return flat();
-  stage.theme(isDark()); matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => stage.theme(isDark())); new MutationObserver(() => stage.theme(isDark())).observe(document.documentElement, {attributeFilter: ['data-theme']});
+  stage.theme(isDark());
   let left = 0; stage.onTick(ms => { if (!S.playing) return; left += ms * S.speed; const n = Math.floor(left / 500) * 500; left -= n; w.tick(n); });
   new ResizeObserver(measure).observe($('#sheet')); new ResizeObserver(measure).observe($('#trip')); addEventListener('resize', measure);
   document.body.classList.add('ready'); render();

@@ -1,5 +1,5 @@
 # Inside macOS
 
-A 3D Mac that comes apart into its layers. Follow a click, a keystroke or a start-up as it travels through the system.
+Do something on a 3D Mac and follow it through every part that makes it happen.
 
 Open it: https://ndabney562.github.io/inside-macos/
