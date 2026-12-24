@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Inside macOS, part by part</title>
+<meta name="claude:search" content="A 3D Mac that comes apart into its layers: apps, frameworks, system services, kernel and hardware. Follow a click, a keystroke or a start-up as it travels through 66 parts, then play with working models of the scheduler, memory, messages, storage, screen timing, security checks and a terminal, all on one simulated Mac.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="stage" tabindex="0" role="img" aria-label="A 3D laptop lifted apart into five layers. Drag to turn it, pinch or scroll to zoom, or use the arrow, plus and minus keys. Every part is also listed as a button in the panel."></canvas>
+<div id="tags"></div>
+<header id="top">
+  <div class="name"><a class="home" href="./">Back to the Mac</a><h1>Inside macOS</h1><p><b>What happens when you click</b><span>See what your Mac does when you click, type or save</span></p></div>
+  <nav id="nav" aria-label="Views"></nav>
+  <div id="tools"></div>
+</header>
+<button type="button" id="mini" data-act="mini" hidden><canvas width="960" height="600"></canvas><span class="t"><b>On your screen</b><i aria-hidden="true"></i></span><span id="mini-cap"></span></button>
+<aside id="sheet">
+  <p id="latest" class="now" role="status" hidden></p>
+  <button type="button" id="grip" data-act="grip"></button>
+  <main id="main" tabindex="-1"></main>
+</aside>
+<section id="trip" hidden aria-label="Journey" aria-live="polite"></section>
+<script src="data.js"></script>
+<script src="plain.js"></script>
+<script src="icons.js"></script>
+<script src="sim.js"></script>
+<script src="world.js"></script>
+<script src="ui.js"></script>
+<script type="module" src="scene.js"></script>
+</body>
+</html>

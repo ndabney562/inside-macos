@@ -56,7 +56,7 @@ DATA.PLAIN = {
     'The app asks to use the camera. It cannot switch it on by itself.',
     'The camera service checks whether you have already said yes to this app.',
     'You have not been asked before, so the Mac asks you.',
-    'Your answer is saved where apps cannot change it.',
+    'Your answer is saved where ordinary apps cannot change it.',
     'You said yes, so the camera service may go ahead.',
     'The camera switches on, and so does its green light.',
     'Pictures from the camera land in memory.',
@@ -187,14 +187,14 @@ DATA.HEAD = {
 };
 /* What just happened, once the journey is over. */
 DATA.RECAP = {
-  open: 'One click passed through the Dock, a security check and the screen system before TextEdit’s window appeared.',
+  open: 'One click brought TextEdit from storage into memory. The chip ran it, and its window appeared.',
   boot: 'Each piece checked the next one before handing over, until your desktop was ready.',
   key: 'One key press went from the keyboard to the app and back out to the screen, usually too fast to notice.',
   save: 'Your text was written to a new place first, and only then replaced the old version. So a power cut should not leave you with half a file.',
   web: 'Safari shared the work between sealed-off helpers, and the Mac checked that it had really reached example.com.',
   cam: 'The app never touched the camera itself. It had to ask, and you had to say yes.',
   sound: 'Music keeps dropping off tiny slivers of the song, always just before the speakers need them.',
-  ls: 'Even a two-letter command is a whole program that starts, does its job and ends.',
+  ls: 'Even tiny ls is a whole program that starts, does its job and ends.',
   copy: 'The text went through the clipboard. The two apps never talked to each other.',
   find: 'Spotlight is fast because it looks in a ready-made list, not through all your files.',
   first: 'The app was held until its signature, its maker and known malware had been checked, and you had agreed.',
@@ -209,7 +209,7 @@ DATA.RECAP = {
 DATA.SHOW = {
   open: {1: {cap: 'You click TextEdit in the Dock', ptr: 'dock:textedit', click: 1}, 3: {cap: 'The icon goes dark under your click', ptr: 'dock:textedit', press: 'textedit'}, 5: {cap: 'The icon bounces while TextEdit starts', bounce: 'textedit', ptr: 'dock:textedit'}, 11: {cap: 'Still bouncing. No window yet', bounce: 'textedit', ptr: 'dock:textedit'}, 14: {cap: 'The TextEdit window opens', ptr: 'dock:textedit'}},
   boot: {1: {cap: 'Dark. Nothing to see yet'}, 6: {cap: 'A bar shows that the Mac is starting'}, 9: {cap: 'The bar keeps filling'}, 12: {cap: 'The login screen appears'}, 13: {cap: 'You type your password', pass: 1}, 14: {cap: 'Your desktop is ready'}},
-  key: {1: {cap: 'You press K. Nothing has changed yet'}, 4: {cap: 'The key reaches TextEdit, still unseen'}, 7: {cap: 'The new picture is on its way'}, 9: {cap: 'The K appears', glow: 1}},
+  key: {1: {cap: 'You press K. Only the O shows so far'}, 4: {cap: 'The key reaches TextEdit, still unseen'}, 7: {cap: 'The new picture is on its way'}, 9: {cap: 'The K appears', glow: 1}},
   save: {1: {cap: 'You choose a place and click Save', panel: 1, ptr: 'yes', click: 1, hide: 'Notes.txt'}, 2: {cap: 'The Mac is saving. You can keep typing', hide: 'Notes.txt'}, 8: {cap: 'Notes.txt is safely on your desktop', glowFile: 'Notes.txt'}, 12: {cap: 'Search can find it from now on', glowFile: 'Notes.txt'}},
   web: {1: {cap: 'You ask for example.com', ptr: 'field', click: 1, load: 1}, 2: {cap: 'The blue line shows it is loading', load: 1}, 8: {cap: 'Still blank while the site is checked', load: 1}, 9: {cap: 'Checked. Still waiting for the page', load: 1}, 10: {cap: 'The code is here. Now it has to be drawn', load: 1}, 13: {cap: 'The page appears'}},
   cam: {1: {cap: 'You click the camera button', ptr: 'cam', click: 1, wait: 1}, 2: {cap: 'The app has to wait', wait: 1}, 3: {cap: 'The Mac asks: may it use the camera?', ptr: 'yes', wait: 1}, 4: {cap: 'You clicked Allow', wait: 1}, 6: {cap: 'The green light comes on', wait: 1}, 8: {cap: 'Your video appears'}},
@@ -220,10 +220,12 @@ DATA.SHOW = {
   first: {1: {cap: 'The app you downloaded is on your desktop', icon: 1}, 2: {cap: 'You double-click it', icon: 1, ptr: 'icon', click: 1}, 3: {cap: 'It does not open yet', icon: 1, bounce: 'download'}, 4: {cap: 'The Mac is checking it', icon: 1, bounce: 'download', check: 1}, 9: {cap: 'The Mac asks you: open it?', icon: 1, ptr: 'yes'}, 10: {cap: 'Paint opens', icon: 1}},
   crash: {1: {cap: 'TextEdit still looks normal'}, 2: {cap: 'TextEdit is stuck', stuck: 1}, 4: {cap: 'Its window is about to go', stuck: 1}, 8: {cap: 'The window is gone, and a message tells you'}},
   pressure: {1: {cap: 'A lot of apps are open'}, 2: {cap: 'It all looks normal, for now'}, 6: {cap: 'Things can start to feel slow'}, 7: {cap: 'macOS asks you to close something', ptr: 'yes'}},
-  sleep: {1: {cap: 'The lid is shut. The screen is off', lid: 1}, 7: {cap: 'It wakes for a moment, screen still off', lid: 1}, 8: {cap: 'The lid opens. The screen is waking', dark: 1}, 9: {cap: 'It may ask for your password'}},
+  sleep: {1: {cap: 'The lid is shut. The screen is off', lid: 1}, 2: {cap: 'The lid is still shut', lid: 1, glass: 1}, 7: {cap: 'It wakes for a moment, screen still off', lid: 1}, 8: {cap: 'The lid opens. The screen is waking', dark: 1}, 9: {cap: 'It may ask for your password'}},
   quit: {1: {cap: 'The Force Quit window opens', fq: 1}, 2: {cap: 'Safari is stuck, and the cursor spins', fq: 1}, 3: {cap: 'You click Force Quit, then confirm', fq: 1, ptr: 'fq', click: 1}, 4: {cap: 'Safari is gone', fq: 1}, 5: {cap: 'Back to normal'}}
 };
 DATA.showAt = (id, i) => { const s = DATA.SHOW[id], k = Object.keys(s).map(Number).filter(n => n <= i + 1).pop(); return {n: i + 1, ...s[k]}; };
+/* How long to leave a step up before the next one: a question on the screen needs time to be read. */
+DATA.hold = (id, i, gap) => id === 'cam' && i === 2 ? Math.max(gap, 4200) : gap;
 
 /* The working models log in technical words. These are the same events in everyday ones; the first match wins. */
 DATA.EASY = [
