@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>How macOS works</title>
+<meta name="description" content="Do something on this 3D Mac and follow it through every part that makes it happen.">
+<meta name="claude:search" content="An interactive 3D Mac you can turn and look inside. Open an app, type a letter, save a file or crash an app, and follow it stop by stop through the trackpad, storage, memory, chip and screen.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#070a1c">
+<link rel="icon" href="icon.svg">
+<link rel="stylesheet" href="mac.css">
+<script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body class="home">
+<div id="view">
+  <canvas id="stage" tabindex="0" role="img" aria-label="A 3D Mac with its top off. Drag to turn it, or use the arrow, plus and minus keys. Everything you can do here is also a button on the page."></canvas>
+  <svg id="lines" aria-hidden="true"></svg>
+  <div id="dots"></div>
+  <div id="labels"></div>
+  <p id="tip" hidden></p>
+  <p id="hint" aria-hidden="true">Drag to turn. Tap any part.</p>
+  <button type="button" id="again" data-act="face" hidden>Reset view</button>
+</div>
+<header id="hero">
+  <h1><span>HOW</span> <b>macOS</b> <span>WORKS</span></h1>
+  <div id="start">
+    <p class="lead">Do something on this Mac. Follow it through every part that makes it happen.</p>
+    <button type="button" class="go" data-act="trip" data-arg="open"><i aria-hidden="true"></i>Open an app</button>
+    <div class="chips" id="chips"></div>
+  </div>
+</header>
+<p id="live" aria-live="polite"></p>
+<section id="now" aria-label="What is happening" hidden></section>
+<nav id="strip" aria-label="Stops"></nav>
+<p id="foot"><a href="index.html">Follow one letter</a><a href="deep.html">Explore all 66 parts</a><a href="deep.html#accuracy">How accurate is this?</a></p>
+<dialog id="all" aria-labelledby="all-h"></dialog>
+<aside id="part" aria-label="About this part" hidden></aside>
+<script src="data.js"></script>
+<script src="plain.js"></script>
+<script src="stops.js"></script>
+<script src="sim.js"></script>
+<script src="world.js"></script>
+<script src="appicons.js"></script>
+<script src="screen.js"></script>
+<script src="app.js"></script>
+<script type="module" src="mac.js"></script>
+</body>
+</html>
