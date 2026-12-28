@@ -21,12 +21,12 @@ export function galaxy(small, dpr) {
     k.copy(u < .4 ? inner : mid).lerp(u < .4 ? mid : far, u < .4 ? u / .4 : (u - .4) / .6); if (rnd() < .1) k.lerp(rose, .8); k.multiplyScalar((.5 + rnd() * .8) * (1 - .35 * u)); return rnd() < .04 ? 5 + rnd() * 5 : 1.8 + rnd() * 2.2; }, true); arms.renderOrder = -3;
   /* soft gas behind the stars, painted once */
   const N = 512, sum = new Float32Array(N * N * 3), puff = (x, y, r, col, a) => { x /= 2; y /= 2; r /= 2; const q = col.split(','); for (let j = Math.max(0, y - r | 0); j < Math.min(N, y + r); j++) for (let i = Math.max(0, x - r | 0); i < Math.min(N, x + r); i++) { const f = 1 - Math.hypot(i - x, j - y) / r; if (f > 0) for (let n = 0; n < 3; n++) sum[(j * N + i) * 3 + n] += q[n] * a * f * f * (3 - 2 * f); } };
-  puff(512, 512, 190, '60,110,255', .2); puff(512, 512, 80, '190,225,255', .42);
+  puff(512, 512, 190, '60,110,255', .2); puff(512, 512, 70, '190,225,255', .26);
   /* thin threads of gas along the arms, with dark gaps between them */
   for (let i = 0; i < 2600; i++) { const u = rnd(), r = 34 + u * 430, side = gauss(), a = i % 3 * Math.PI * 2 / 3 + Math.log(3 + (r / 512) * (R + 3)) * 2.6 + side * .2 + Math.sin(r * .09 + i % 3) * .05; puff(512 + Math.cos(a) * r, 512 + Math.sin(a) * r, 5 + rnd() * rnd() * 26, u < .4 ? '50,140,255' : rnd() < .22 ? '225,70,190' : '115,75,255', .1 * (1.1 - u) * (1 - Math.abs(side) * .6)); }
   const px = new Uint8Array(N * N * 4); for (let i = 0; i < N * N; i++) { for (let n = 0; n < 3; n++) px[i * 4 + n] = Math.min(255, sum[i * 3 + n] + rnd()); px[i * 4 + 3] = 255; } const tex = new THREE.DataTexture(px, N, N); tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true; const gas = new THREE.Mesh(new THREE.PlaneGeometry(R * 2 + 6, R * 2 + 6).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({map: tex, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, depthWrite: false, toneMapped: false, fog: false})); gas.renderOrder = -4;
   disc.add(gas, arms); disc.position.set(0, -9, 0);
-  return {sky, disc, dim(k) { arms.material.uniforms.dim.value = k; gas.material.color.setScalar(k < 1 ? .22 : .8); }, tick(t) { sky.material.uniforms.t.value = arms.material.uniforms.t.value = t; gas.rotation.y = -t * .012; }};
+  return {sky, disc, dim(k) { arms.material.uniforms.dim.value = k; gas.material.color.setScalar(k < .5 ? .22 : k < 1 ? .28 : .5); }, tick(t) { sky.material.uniforms.t.value = arms.material.uniforms.t.value = t; gas.rotation.y = -t * .012; }};
 }
 
 /* A big white lamp on the left, violet light on the right, dusky blue all round. */
