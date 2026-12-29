@@ -367,7 +367,7 @@ function buildCore(K) {
     ],
     tick(snap, dt) {
       const lead = snap.cores.find(c => c.busy) || snap.cores[0];
-      const isKernel = !!lead?.kernel || snap.metrics.kernelTaskPct > 45;
+      const isKernel = !!lead?.kernel;
       mode = lerp(mode, isKernel ? 1 : 0, 1 - Math.exp(-Math.max(dt, 0.008) * 6));
       col.copy(appCol).lerp(kerCol, mode);
       const busyFrac = snap.cores.filter(c => c.busy).length / Math.max(1, snap.cores.length);

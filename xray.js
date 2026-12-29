@@ -87,7 +87,7 @@ export function createXray({parent, DATA}) {
     group.add(line);
     return {line, g, m, age: 99};
   });
-  let lastPulseT = -1;
+  let lastWorld = null, lastPulseId = 0;
 
   function setVisible(v) {
     group.visible = !!v;
@@ -96,6 +96,7 @@ export function createXray({parent, DATA}) {
   function update(os, dt) {
     if (!group.visible) return;
     const w = os.w;
+    if (w !== lastWorld || (w.pulseSeq || 0) < lastPulseId) { lastWorld = w; lastPulseId = 0; }
     for (const [id, n] of nodeMeshes) {
       const running = id === 'sched' || id === 'vm' || id === 'apfs' || id === 'mach' || id === 'hid' || id === 'bsd' || !!w.find(id) || (id === 'activity' && os.wins.some(v => v.app === 'activity'));
       n.pulse = Math.max(0, n.pulse - dt * 1.4);
@@ -107,8 +108,9 @@ export function createXray({parent, DATA}) {
 
     const pulses = w.pulses || [];
     for (const p of pulses) {
-      if (p.t <= lastPulseT) continue;
-      lastPulseT = p.t;
+      const pid = p.id ?? 0;
+      if (pid <= lastPulseId) continue;
+      lastPulseId = pid;
       const a = nodeMeshes.get(p.from) || nodeMeshes.get(p.mode === 'kernel' ? 'mach' : 'windowserver');
       const b = nodeMeshes.get(p.to) || nodeMeshes.get(p.mode === 'kernel' ? 'sched' : os.active());
       if (!a || !b || a === b) continue;

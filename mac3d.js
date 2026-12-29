@@ -10,6 +10,9 @@ if (!Object.hasOwn(HTMLElement.prototype, 'popover')) {
   import('https://unpkg.com/@oddbird/popover-polyfill@latest/dist/popover.min.js').catch(() => {});
 }
 const $ = id => document.getElementById(id), M = window.MBP, SCH = window.SCHEMATIC, small = matchMedia('(max-width: 700px), (pointer: coarse)').matches, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const POP_NATIVE = !!globalThis.CSS?.supports?.('selector(:popover-open)');
+const isPopOpen = el => !!el && (el.classList.contains(':popover-open') || (POP_NATIVE && el.matches(':popover-open')));
+const anyPopOpen = () => [...document.querySelectorAll('[popover]')].some(isPopOpen);
 const lerp = (a, b, k) => a + (b - a) * k, clamp = THREE.MathUtils.clamp, ease = k => k * k * (3 - 2 * k), V = (x, y, z) => new THREE.Vector3(x, y, z), say = s => { $('status').textContent = s; };
 const on = {names: false, what: false, flow: false, slow: false, meters: false, xray: false};
 let activeScale = 'mac', timeMode = 'live', deepWorld = null, simTime = 0, diveKeyDown = 0, diveKeyChar = 'k', savedMacTarget = null;
@@ -76,7 +79,7 @@ function around(list, dir, to = laid) {
 /* Straight in front of a piece of its screen, given in the screen's own points. */
 const zone = () => { const v = near.win; return v && os.wins.includes(v) && !v.min ? [v.x - 10, v.y - 10, v.w + 20, v.h + 20] : small ? [-14, -14, W + 28, H + 28] : [-34, -46, W + 68, H + 104]; };
 /* Open explanations stand beside the Mac, never on it: the picture moves over to the free part of the window. */
-const room = () => { const r = $('panels').getBoundingClientRect(), open = r.height > 0; return {left: open && !small && innerWidth > 700 ? r.right : 0, right: innerWidth >= 1000 && ($('more').matches(':popover-open') || $('dive-menu').matches(':popover-open')) ? 360 : 0, top: open && innerWidth <= 700 ? r.bottom : 0, foot: on.flow ? ($('flow').offsetHeight || 104) + 8 : 0}; };
+const room = () => { const r = $('panels').getBoundingClientRect(), open = r.height > 0; return {left: open && !small && innerWidth > 700 ? r.right : 0, right: innerWidth >= 1000 && (isPopOpen($('more')) || isPopOpen($('dive-menu'))) ? 360 : 0, top: open && innerWidth <= 700 ? r.bottom : 0, foot: on.flow ? ($('flow').offsetHeight || 104) + 8 : 0}; };
 function beside([p, t], view) { const q = room(), H0 = innerHeight - foot(), d = p.clone().sub(t), one = 2 * Math.tan(Math.PI / 12) / H0, tight = view === 'glass' ? Math.max(innerWidth / (innerWidth - q.left), 1) : 1 + (q.left + q.right) / innerWidth * .35, k = Math.max(tight, view === 'glass' ? H0 / (H0 - q.top - q.foot) : 1); d.multiplyScalar(k); const px = one * d.length(), z = d.clone().normalize(), x = V(0, 1, 0).cross(z).normalize(), y = z.clone().cross(x), s = x.multiplyScalar((q.right - q.left) / 2 * px).add(y.multiplyScalar((q.top - q.foot) / 2 * px)); return [t.clone().add(d).add(s), t.clone().add(s)]; }
 function framed([x, y, w, h]) { const p = part.display, at = (a, b) => p.localToWorld(toScreen.back(a, b)), hinge = part.hinge.rotation.x; part.hinge.rotation.x = -lid.to * Math.PI / 180; p.updateWorldMatrix(true, false); const c = at(x + w / 2, y + h / 2), n = V(0, 0, -1).transformDirection(p.matrixWorld), pt = at(0, 0).distanceTo(at(1000, 0)) / 1000, t = Math.tan(Math.PI / 12); part.hinge.rotation.x = hinge; p.updateWorldMatrix(true, false); return [c.clone().addScaledVector(n, Math.max(h * pt / 2 / t, w * pt / 2 / t / wide())), c]; }
 function closer(win = null) { near.on = true; near.win = win; showTools(); go('glass', 700); }
@@ -127,9 +130,9 @@ const APPLE = /Mac|iP/.test(navigator.platform);
 addEventListener('keydown', e => document.body.classList.toggle('tabbed', e.key === 'Tab'), true); addEventListener('pointerdown', () => document.body.classList.remove('tabbed'), true);
 addEventListener('keydown', e => {
   if (e.getModifierState) capsKey(e); if (e.code === 'CapsLock' || e.target === $('typer') && small) return;
-  if (e.code === 'Escape' && activeScale !== 'mac' && !document.querySelector(':popover-open') && !e.target.closest?.('[popover]')) { e.preventDefault(); held.delete('Escape'); return diveTo(SCH.SCALES[activeScale]?.up || 'mac'); }
+  if (e.code === 'Escape' && activeScale !== 'mac' && !anyPopOpen() && !e.target.closest?.('[popover]')) { e.preventDefault(); held.delete('Escape'); return diveTo(SCH.SCALES[activeScale]?.up || 'mac'); }
   const t = e.target; if (t !== document.body && t !== gl.domElement && (t.closest('[popover]') || ['Tab', 'Enter', 'Space', 'Escape', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(e.code))) return;
-  if (['F5', 'F11', 'F12'].includes(e.code) || e.code === 'Tab' && ![...sticky].some(k => MODS[k] === 'cmd') || document.querySelector(':popover-open') && e.code === 'Escape') return;
+  if (['F5', 'F11', 'F12'].includes(e.code) || e.code === 'Tab' && ![...sticky].some(k => MODS[k] === 'cmd') || anyPopOpen() && e.code === 'Escape') return;
   if (!(e.code in depth)) return; held.add(e.code); if (e.code in MODS) return;
   const ctrl = APPLE && e.ctrlKey, cmd = e.metaKey || !APPLE && e.ctrlKey && !e.altKey; if (cmd && !(ctrl && e.code === 'KeyQ') && !['KeyA', 'KeyS', 'KeyX', 'KeyC', 'KeyV', 'KeyZ'].includes(e.code)) { held.delete(e.code); return; } e.preventDefault();
   if (e.code === 'Escape' && near.on && !(os.menu || os.spot || os.panel || os.mission || os.ask) && !(os.top()?.app === 'calculator' && (os.calc.show !== '0' || os.calc.expr))) { held.delete('Escape'); return whole(); }
@@ -193,17 +196,18 @@ function tip(n, x, y) { const t = $('tip'); t.hidden = !n; if (n) { t.textConten
 function tap(a) {
   const n = a.h?.name;
   if (a.h?.xray) { card(n, true); return; }
-  card(n);
-  if (a.kind === 'screen') { const v = os.top(), fresh = v && (v !== a.top || os.t - v.born < 400), writes = v && ['textedit', 'terminal', 'safari'].includes(v.app) && !os.menu; typing = small && near.on && (!!os.spot || writes && a.win === v); if (!near.on) { if (wideNow() < innerWidth * .72) closer(); } else if (small && v && (fresh || a.win === v) && near.win !== v) { done.add('glass'); closer(v); } else if (near.win && !os.wins.includes(near.win)) closer(); return; }
-  if (near.on) return whole();
-  if (a.kind === 'key') { if (any()) { card('keyboard'); return; } return; }
-  if (!n || a.kind === 'pad') return;
   const nowT = performance.now();
-  const targetScale = SCH.partToScale(n);
-  if (targetScale && lastTap.name === n && nowT - lastTap.t < 420 && (any() || targetScale === 'pixel')) {
+  const divePart = a.kind === 'key' ? 'keyboard' : a.kind === 'screen' ? 'screen' : n;
+  const targetScale = SCH.partToScale(divePart);
+  if (targetScale && lastTap.name === divePart && nowT - lastTap.t < 420 && (any() || targetScale === 'pixel' || targetScale === 'key')) {
     lastTap = {name: '', t: 0};
     return diveTo(targetScale);
   }
+  card(n);
+  if (a.kind === 'screen') { lastTap = {name: divePart, t: nowT}; const v = os.top(), fresh = v && (v !== a.top || os.t - v.born < 400), writes = v && ['textedit', 'terminal', 'safari'].includes(v.app) && !os.menu; typing = small && near.on && (!!os.spot || writes && a.win === v); if (!near.on) { if (wideNow() < innerWidth * .72) closer(); } else if (small && v && (fresh || a.win === v) && near.win !== v) { done.add('glass'); closer(v); } else if (near.win && !os.wins.includes(near.win)) closer(); return; }
+  if (near.on) return whole();
+  if (a.kind === 'key') { lastTap = {name: divePart, t: nowT}; if (any()) { card('keyboard'); return; } return; }
+  if (!n || a.kind === 'pad') return;
   lastTap = {name: n, t: nowT};
   if (n === 'lid' && lid.to <= 8) { flipped = false; setLid(M.OPEN); showTools(); go('front'); return; }
   if (cam.position.y < 0) flipped = true;
@@ -239,7 +243,7 @@ function card(n, isXray = false) {
 }
 $('card-dive').onclick = () => { const sc = $('card-dive').dataset.scale; if (sc) diveTo(sc); };
 const newest = id => { document.body.dataset.panel = id; };   // a phone has room for one at a time
-for (const b of document.querySelectorAll('[data-off]')) b.onclick = () => { $('s-' + b.dataset.off).click(); gl.domElement.focus({preventScroll: true}); };
+for (const b of document.querySelectorAll('[data-off]')) b.onclick = () => { const k = b.dataset.off; if (k === 'what' && !on.what) $('card').hidden = true; else $('s-' + k).click(); gl.domElement.focus({preventScroll: true}); };
 for (const closeBtn of document.querySelectorAll('[popover] .off')) {
   closeBtn.addEventListener('click', () => {
     const target = closeBtn.getAttribute('popovertarget');
@@ -257,7 +261,7 @@ for (const k of Object.keys(on)) {
     if (k === 'meters') { $('meters').hidden = !on.meters; newest(on.meters ? 'meters' : 'card'); }
     if (k === 'slow' && on.slow && !on.flow) { on.flow = $('s-flow').checked = true; }
     if (k === 'flow' && !on.flow) { stop(); on.slow = $('s-slow').checked = false; }
-    if (k === 'names') labels();
+    if (k === 'names') { if (activeScale === 'mac') labels(); else rebuildDeepLabels(); }
     if (k === 'xray') {
       xray.setVisible(on.xray);
       $('d-xray').checked = on.xray;
@@ -431,7 +435,8 @@ function renderDiveHud() {
 
 let deepLabelEls = [];
 function rebuildDeepLabels() {
-  if (!deepWorld) { deepLabelEls = []; $('labels').replaceChildren(); return; }
+  $('labels').replaceChildren();
+  if (!deepWorld) { deepLabelEls = []; return; }
   deepLabelEls = (deepWorld.labels || []).map(l => {
     const el = document.createElement('span');
     el.className = 'deep-tag';
@@ -479,6 +484,7 @@ function diveTo(id) {
     activeScale = 'mac';
     deepWorld = null;
     deepLabelEls = [];
+    if (timeMode !== 'live') setTimeMode('live');
     sky.disc.position.set(0, apart() ? -34 : -13, 0);
     sky.disc.scale.setScalar(1.5);
     scene.add(sky.sky, sky.disc);

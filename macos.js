@@ -14,7 +14,7 @@ const bits8 = ch => (ch.charCodeAt(0) & 255).toString(2).padStart(8, '0');
 const REAL = new Set('awk brew bash caffeinate chmod chown curl defaults df dig du env fdisk file find git grep head history host hostname id ifconfig kextstat less ln log lsof make man md5 mdfind mkdir more mount mv nano netstat node nohup osascript perl pbcopy pbpaste ping plutil pmset python3 rmdir ruby say scp screencapture sed seq sh shasum sleep softwareupdate sort spctl ssh stat strings swift system_profiler tail tar tee time tr uniq unzip uptime vi vim wc which who xargs xattr xcodebuild yes zip zsh'.split(' ')); // real commands this page does not act out
 const TUNES = [['Orbit', 72], ['Nebula', 58], ['Signal', 84]];
 const SHIFT = {Backquote: '`~', Digit1: '1!', Digit2: '2@', Digit3: '3#', Digit4: '4$', Digit5: '5%', Digit6: '6^', Digit7: '7&', Digit8: '8*', Digit9: '9(', Digit0: '0)', Minus: '-_', Equal: '=+', BracketLeft: '[{', BracketRight: ']}', Backslash: '\\|', Semicolon: ';:', Quote: '\'"', Comma: ',<', Period: '.>', Slash: '/?', Space: '  '};
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), inside = (h, x, y) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h;
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), inside = (h, x, y) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h, activityFit = v => Math.max(1, Math.floor(((v.h || 500) - 40 - 118) / 25));
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const HELP = 'Your browser keeps some shortcuts for itself. For those, click the Command key on this Mac first, then press the letter.\n\nCommand-Space   find an app\nCommand-Tab   go to the last app\nCommand-N   new window\nCommand-W   close the window\nCommand-Q   quit the app\nCommand-S   save\nCommand-Z   undo\nControl-Up   see every window\nControl-Command-Q   lock';
@@ -145,13 +145,13 @@ class MacOS {
     }
     this.w.sched.burst(v.app, 'FG', 6, 'handling a key');
     if (ctrl && v.app !== 'terminal') return; if (v.app === 'textedit') this.edit(v, code, ch); else if (v.app === 'terminal') this.shell(v, code, ch, ctrl); else if (v.app === 'safari') { if (code === 'Enter') { v.page = v.url.trim(); } else if (code === 'Backspace') v.url = v.url.slice(0, -1); else if (ch) v.url = (v.url + ch).slice(0, 80); } else if (v.app === 'music' && code === 'Space') this.play();
-    else if (v.app === 'calculator') this.calcKey({Enter: '=', Escape: 'C', Backspace: '<'}[code] || ch); else if (v.app === 'activity' && /^Arrow(Up|Down)$/.test(code)) v.scroll = clamp(v.scroll + (code === 'ArrowUp' ? -1 : 1), 0, Math.max(0, this.w.procs.size - 14));
+    else if (v.app === 'calculator') this.calcKey({Enter: '=', Escape: 'C', Backspace: '<'}[code] || ch); else if (v.app === 'activity' && /^Arrow(Up|Down)$/.test(code)) v.scroll = clamp(v.scroll + (code === 'ArrowUp' ? -1 : 1), 0, Math.max(0, this.w.procs.size - activityFit(v)));
   }
   /* Undo goes back one run of typing, or one deletion, at a time. */
   undo(v, again) { const from = again ? 'redo' : 'undos', to = again ? 'undos' : 'redo', s = v[from]?.pop(); if (!s) return; (v[to] ||= []).push([v.text, v.at]); [v.text, v.at] = s; v.all = false; v.kind = null; v.blink = this.t; }
   edit(v, code, ch) {
-    const was = [v.text, v.at], kind = ['Backspace', 'Delete', 'Enter', 'Paste', 'Tab'].includes(code) ? code : ch ? 'type' : null; this.change(v, code, ch);
-    if (v.text !== was[0]) { if (kind !== v.kind || kind === 'Paste') (v.undos ||= []).push(was); v.redo = []; } v.kind = kind;
+    const was = [v.text, v.at], replaced = !!(v.all && v.text.length), kind = ['Backspace', 'Delete', 'Enter', 'Paste', 'Tab'].includes(code) ? code : ch ? 'type' : null; this.change(v, code, ch);
+    if (v.text !== was[0]) { if (replaced || kind !== v.kind || kind === 'Paste') (v.undos ||= []).push(was); v.redo = []; } v.kind = kind;
   }
   change(v, code, ch) {
     const put = s => { if (v.all) { v.text = ''; v.at = 0; } v.text = v.text.slice(0, v.at) + s + v.text.slice(v.at); v.at += s.length; }, line = d => { const a = v.text.slice(0, v.at).split('\n'), all = v.text.split('\n'), r = clamp(a.length - 1 + d, 0, all.length - 1); if (r !== a.length - 1) v.at = all.slice(0, r).join('\n').length + (r ? 1 : 0) + Math.min(a.at(-1).length, all[r].length); };
@@ -297,7 +297,7 @@ class MacOS {
   }
   move(x, y) { this.mouse = {x: clamp(x, 0, W), y: clamp(y, 0, H)}; const h = this.hit(this.mouse.x, this.mouse.y)?.id; if (h !== this.over) { this.over = h; this.dirty = true; } if (this.grab) this.grab.at?.(x - this.grab.x, y - this.grab.y, x, y); this.dirty = true; }
   up() { this.grab = null; this.dirty = true; }
-  wheel(d) { const v = this.top(); if (v && 'scroll' in v) { v.scroll = clamp(v.scroll + Math.sign(d) * (v.app === 'terminal' ? -1 : 1), 0, v.app === 'terminal' ? Math.max(0, (v.out?.length || 0) - 5) : Math.max(0, this.w.procs.size - 14)); this.dirty = true; } }
+  wheel(d) { const v = this.top(); if (v && 'scroll' in v) { v.scroll = clamp(v.scroll + Math.sign(d) * (v.app === 'terminal' ? -1 : 1), 0, v.app === 'terminal' ? Math.max(0, (v.out?.length || 0) - 5) : Math.max(0, this.w.procs.size - activityFit(v))); this.dirty = true; } }
 }
 Object.assign(MacOS, {W, H, LARGE, DOCK, NAMES, MAC, TUNES});
 root.MacOS = MacOS; root.MACUI = {W, H, BAR, UI, MONO, DAYS, MONTHS, clamp};

@@ -415,7 +415,7 @@ t('ui fixes: SEATED sync, keyboard tap while apart, focusGroup casing, popover p
   const js = read('mac3d.js');
   const css = read('mac3d.css');
   A(/for \(const s of SEATED\) pull\[s\]\.to = pull\.case\.to; showTools\(\);/.test(js), 'SEATED must sync before showTools');
-  A(/if \(a\.kind === 'key'\) \{ if \(any\(\)\) \{ card\('keyboard'\); return; \} return; \}/.test(js), 'keyboard tap while apart must not fall through');
+  A(/if \(a\.kind === 'key'\) \{.*if \(any\(\)\) \{ card\('keyboard'\); return; \} return; \}/.test(js), 'keyboard tap while apart must not fall through');
   A(/'focusGroup' in HTMLElement\.prototype/.test(js), 'focusGroup property must use capital G');
   A(/Object\.hasOwn\(HTMLElement\.prototype, 'popover'\)/.test(js), 'conditional popover polyfill check missing');
   A(/#flow \{ bottom: calc\(136px/.test(css), 'phone #flow must clear two-row toolbar');
@@ -443,6 +443,47 @@ t('public hygiene: no personal Mac stats, private artifact links, or old repo re
     A(!/claude\.ai\/artifact\//.test(s), f + ' contains private artifact link');
     A(!/Measured on Noah's Mac/.test(s), f + ' contains personal Mac measurement');
     A(!/1\.45 billion/.test(s), f + ' contains personal Mac swap stat');
+  }
+});
+
+t('regressions: TextEdit replace-selection undo, Activity scroll reaches last row, pulse IDs, kernel mode', () => {
+  const m = desk();
+  const v = m.open('textedit');
+  type(m, 'original');
+  m.key({code: 'KeyA', cmd: true});
+  type(m, 'x');
+  A.equal(v.text, 'x');
+  m.key({code: 'KeyZ', cmd: true});
+  A.equal(v.text, 'original', 'undo after select-all replace must restore original text');
+  m.key({code: 'KeyZ', cmd: true, shift: true});
+  A.equal(v.text, 'x', 'redo must restore replacement text');
+
+  const act = m.open('activity');
+  for (let i = 0; i < 60; i++) m.key({code: 'ArrowDown'});
+  const fit = Math.floor((act.h - 40 - 118) / 25);
+  A.equal(act.scroll, Math.max(0, m.w.procs.size - fit), 'arrow scroll must reach last process row');
+  act.scroll = 0;
+  for (let i = 0; i < 60; i++) m.wheel(100);
+  A.equal(act.scroll, Math.max(0, m.w.procs.size - fit), 'wheel scroll must reach last process row');
+
+  const w = new World(6, 2);
+  const startLen = w.pulses.length;
+  w.emit('ipc', 'terminal', 'zsh', 'same tick 1', 'app', 1);
+  w.emit('ipc', 'launchd', 'terminal', 'same tick 2', 'kernel', 1);
+  const [p1, p2] = w.pulses.slice(-2);
+  A(w.pulses.length >= startLen + 0 && p2.id > p1.id && p1.t === p2.t, 'same-tick pulses must get unique increasing ids');
+  w.reset();
+  A.equal(w.pulseSeq, 0, 'world reset must reset pulseSeq');
+
+  m.load('pressure');
+  m.w.sched.add({proc: 'windowserver', qos: 'FIX', run: 5000, sleep: 100, name: 'ws'});
+  m.w.sched.add({proc: 'logd', qos: 'UT', run: 5000, sleep: 100, name: 'logd'});
+  m.w.sched.add({proc: 'mds', qos: 'BG', run: 5000, sleep: 100, name: 'mds'});
+  for (let i = 0; i < 20; i++) m.tick(50);
+  const snap = SCH.snapshot(m);
+  for (const c of snap.cores) {
+    if (['windowserver', 'logd', 'mds'].includes(c.proc)) A.equal(c.kernel, false, c.proc + ' must be user space');
+    if (c.proc === 'kernel_task' || c.proc === 'kernel') A.equal(c.kernel, true, c.proc + ' must be kernel mode');
   }
 });
 

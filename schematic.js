@@ -131,7 +131,7 @@ const TIME_MODES = {
   pause: {id: 'pause', scale: 0, label: 'Paused'}
 };
 
-const KERNEL_PROCS = new Set(['kernel', 'kernel_task', 'windowserver', 'logd', 'mds', 'launchd', 'tccd', 'amfid', 'syspolicyd', 'fseventsd']);
+const KERNEL_PROCS = new Set(['kernel', 'kernel_task']);
 
 const bits = ch => ((String(ch || 'k').charCodeAt(0)) & 255).toString(2).padStart(8, '0');
 const keyNumber = ch => KEYNUM[String(ch || 'k').toLowerCase()];
@@ -180,7 +180,7 @@ function snapshot(os, extra = {}) {
     const t = live ? c.t : null;
     const proc = t ? t.proc : '';
     const qos = t ? t.qos : '';
-    const kernel = !!t && (KERNEL_PROCS.has(proc) || qos === 'RT' || qos === 'FIX');
+    const kernel = !!t && KERNEL_PROCS.has(proc);
     return {
       id: c.id,
       cluster: idx < pCores.length ? 'P' : 'E',

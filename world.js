@@ -37,7 +37,7 @@ class World {
   constructor(...cores) { this.cores = cores; this.reset(); }   // cores: how many fast and efficient ones
   reset() {
     this.power = 'on'; this.loggedIn = true; this.log = []; this.procs = new Map(); this.windows = []; this.next = 500; this.typed = ''; this.ask = this.hung = null; this.page = this.cam = this.locked = false; this.cwd = '/Users/you';
-    this.clockUs = 0; this.pulses = [];
+    this.clockUs = 0; this.pulseSeq = 0; this.pulses = [];
     this.metrics = {syscalls: 0, contextSwitches: 0, kernelTicks: 0, userTicks: 0, kernelTaskPct: 0, ipcCount: 0, lastOp: '', lastKey: 'k', lastKeyCode: 40, lastBits: '01101011'};
     this.sched = new Sched(...this.cores); this.vm = new VM(); this.fs = new APFS(); this.ipc = new IPC();
     this.add('launchd', 1); for (const p of DAEMONS) this.add(p.id, p.pid);
@@ -50,7 +50,7 @@ class World {
     this.metrics.syscalls += Math.max(0, syscalls | 0);
     if (kind === 'ipc') this.metrics.ipcCount++;
     if (label) this.metrics.lastOp = label;
-    this.pulses.push({t: this.clockUs, kind, from, to, label, mode});
+    this.pulses.push({id: ++this.pulseSeq, t: this.clockUs, kind, from, to, label, mode});
     if (this.pulses.length > 16) this.pulses.shift();
   }
   say(s) { this.log.unshift(s); if (this.log.length > 30) this.log.pop(); return s; }
