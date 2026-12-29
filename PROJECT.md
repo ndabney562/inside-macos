@@ -14,5 +14,5 @@
 - [x] Lazy-loaded deep-dive 3D schematic scales (`key`, `chip`, `core`, `gate`, `atoms`, `memory`, `storage`, `pixel`, `crystal`)
 - [x] Live floating `macOS X-ray` software schematic overlay above the board
 - [x] Headless desktop & phone verification pass of the unified schematic
-- [ ] Cross-AI review pass and merge to `main`
-- [ ] Live GitHub Pages check
+- [x] Cross-AI review pass and merge to `main`
+- [x] Live GitHub Pages check
