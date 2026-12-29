@@ -16,6 +16,7 @@ const TUNES = [['Orbit', 72], ['Nebula', 58], ['Signal', 84]];
 const SHIFT = {Backquote: '`~', Digit1: '1!', Digit2: '2@', Digit3: '3#', Digit4: '4$', Digit5: '5%', Digit6: '6^', Digit7: '7&', Digit8: '8*', Digit9: '9(', Digit0: '0)', Minus: '-_', Equal: '=+', BracketLeft: '[{', BracketRight: ']}', Backslash: '\\|', Semicolon: ';:', Quote: '\'"', Comma: ',<', Period: '.>', Slash: '/?', Space: '  '};
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), inside = (h, x, y) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h, activityFit = v => Math.max(1, Math.floor(((v.h || 500) - 40 - 118) / 25));
 const hasOwn = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+const setOwn = (o, k, v) => Object.defineProperty(o, k, {value: v, writable: true, enumerable: true, configurable: true});
 function termLines(v, prompt) {
   const cols = Math.max(20, v.cols || 80), all = [];
   for (const l of [...(v.out || []), prompt + (v.line || '')]) {
@@ -94,7 +95,7 @@ class MacOS {
     if (v.file && hasOwn(live, f) && hasOwn(this.files, f) && this.files[f] === v.text) { v.saved = v.text; return true; }
     const fresh = !hasOwn(live, f), was = fs.xid, old = fresh ? null : [...live[f].ext], due = fs.pend; if (fresh) fs.create(f, 1); else fs.edit(f, 0); if (fs.pend > due) fs.commit();
     if (fs.xid === was) { if (fresh) delete live[f]; else live[f].ext = old; fs.pend = due; this.query({title: `The document “${f.replace(/\.txt$/, '')}” could not be saved.`, text: 'The disk is full. Delete some files, then try again.', buttons: [['OK']]}); return false; }
-    v.file = f; v.fid = live[f].id; this.files[f] = v.saved = v.text;
+    v.file = f; v.fid = live[f].id; setOwn(this.files, f, v.text); v.saved = v.text;
     this.w.emit?.('fs', 'apfs', 'ssd', 'save ' + f, 'kernel', 6);
     this.say('save', f); return true;
   }
@@ -205,7 +206,7 @@ class MacOS {
     if (REAL.has(c)) return `(${c} is a real command, but this page does not act it out. Type help to see what works here.)`;
     let r = this.w.run('', [c, ...a]).replace('T8103', 'T6000').replace('your-mac.local', 'macbook-pro.local'); if (r.startsWith('(This pretend Terminal does not know')) r = 'zsh: command not found: ' + c; if (c === 'help') r = 'cd <folder>  pwd  ls -l  cat <file>  echo  date\n' + r;
     if (c === 'vm_stat') r = r.replace(/^([^:\n]+:)\s+(\d+)\.$/gm, (_, k, n) => { const real = String(/^Pages/.test(k) ? Math.max(0, n * 16384 - (n > 0 ? k.length * 397 % 9000 : 0)) : n); return k.padEnd(50 - real.length) + real + '.'; }); // 64 simulated pages stand for the 1,048,576 of a 16 GB Mac
-    if (c === 'cp' && !r && hasOwn(live(), a[2])) { if (hasOwn(this.files, a[1])) this.files[a[2]] = this.files[a[1]]; else delete this.files[a[2]]; }   // a copy holds the same words
+    if (c === 'cp' && !r && hasOwn(live(), a[2])) { if (hasOwn(this.files, a[1])) setOwn(this.files, a[2], this.files[a[1]]); else delete this.files[a[2]]; }   // a copy holds the same words
     for (const f of Object.keys(this.files)) if (!hasOwn(live(), f)) delete this.files[f]; this.sync(); return r;
   }
   calcKey(k) {
@@ -233,6 +234,8 @@ class MacOS {
     this.w.vm.exit('hog');
     this.cpu.delete('work');
     this.cpu.delete('kernel_task');
+    this.w.sched.procCpu.delete('work');
+    this.w.sched.procCpu.delete('kernel_task');
     this.was.by.delete('work');
     this.was.by.delete('kernel_task');
     for (const id of ['work', 'kernel_task']) {
@@ -298,7 +301,7 @@ class MacOS {
         }
       }
       this.was.t += stepUs;
-      if (this.was.t > 1e6) { const by = new Map(); for (const x of this.w.sched.threads.values()) by.set(x.proc, (by.get(x.proc) || 0) + x.cpu); for (const [k, v] of by) this.cpu.set(k, Math.max(0, v - (this.was.by.get(k) || 0)) / this.was.t * 100); this.was = {t: 0, by}; if (this.wins.some(v => v.app === 'activity' && !v.min)) this.dirty = true; }
+      if (this.was.t > 1e6) { const by = new Map(this.w.sched.procCpu); for (const [k, v] of by) this.cpu.set(k, Math.max(0, v - (this.was.by.get(k) || 0)) / this.was.t * 100); this.was = {t: 0, by}; if (this.wins.some(v => v.app === 'activity' && !v.min)) this.dirty = true; }
     }
     if (this.playing && this.state !== 'asleep') { this.at += ms / 1000; if (this.at > TUNES[this.song][1]) this.skip(1); }
     const min = Math.floor(+this.now() / 60000), beat = Math.floor(this.t / 530); if (min !== this.min) { this.min = min; this.dirty = true; }

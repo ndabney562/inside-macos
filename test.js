@@ -552,4 +552,35 @@ t('codex round 1 fixes: screen double-click, micro tick carry, quiet AI bursts, 
   A.equal(m.run(term, 'cp -c Desktop/constructor Desktop/copy.txt'), 'cp: constructor: No such file or directory');
 });
 
+t('codex round 2 fixes: between-tick switches, real context changes, completed Quiet AI CPU, __proto__ filename', () => {
+  // 1. Switches occurring between ticks are reflected on the next tick
+  const w = new World(2, 2);
+  const baseSw = w.metrics.contextSwitches;
+  w.sched.add({proc: 'app', qos: 'IN', run: 5000, sleep: 5000, name: 'bg'});
+  w.tick(500);
+  A(w.metrics.contextSwitches > baseSw, 'switches between ticks must be included in metrics.contextSwitches');
+
+  // 2. Single continuously running thread across quantum expiry does not falsely increment switches
+  const s = new Sched(1, 0);
+  s.add({proc: 'solo', qos: 'IN', run: Infinity, sleep: 0, name: 'solo'});
+  const swAfterStart = s.switches;
+  s.advance(100000);
+  A.equal(s.switches, swAfterStart, 'same thread keeping its core across quantum expiry must count 0 switches');
+
+  // 3. Completed Quiet AI bursts stay in procCpu so Activity Monitor reports > 0%
+  const m = desk();
+  m.load('ai');
+  for (let i = 0; i < 25; i++) m.tick(50);
+  A((m.cpu.get('work') || 0) > 0, 'completed Quiet AI burst CPU must persist for Activity Monitor');
+
+  // 4. __proto__ filename is stored as an own property on create and clone
+  const fs = new APFS();
+  fs.create('__proto__', 1);
+  A(Object.prototype.hasOwnProperty.call(fs.live.files, '__proto__'), '__proto__ must be stored as an own entry');
+  fs.clone('__proto__');
+  A(Object.prototype.hasOwnProperty.call(fs.live.files, '__proto__ copy'), 'cloned __proto__ must be stored as an own entry');
+  fs.commit();
+  A(Object.prototype.hasOwnProperty.call(fs.disk.files, '__proto__'), '__proto__ must survive checkpoint');
+});
+
 console.log(`${n} passed, ${bad} failed`);

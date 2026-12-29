@@ -127,9 +127,8 @@ class World {
   tick(us) {
     if (this.power !== 'on') return;
     this.clockUs += us;
-    const prevSw = this.sched.switches;
     this.sched.advance(us);
-    this.metrics.contextSwitches += this.sched.switches - prevSw;
+    this.metrics.contextSwitches = this.sched.switches;
     const cores = [...this.sched.P.cores, ...this.sched.E.cores];
     let kBusy = 0, uBusy = 0, ktBusy = 0;
     const kernProcs = new Set(['kernel', 'windowserver', 'logd', 'mds', 'launchd', 'kernel_task']);
@@ -226,7 +225,7 @@ class World {
       case 'ls': this.emit('fs', 'bsd', 'apfs', 'readdir', 'kernel', 2); return arg ? usage('ls') : Object.keys(this.fs.live.files).sort().join('   ');
       case 'touch': if (!arg) return 'usage: touch file'; if (!file(arg)) { this.fs.create(arg, 1); this.emit('fs', 'apfs', 'ssd', 'create ' + arg, 'kernel', 3); } return '';
       case 'rm': if (String(a[0]).startsWith('-')) return '(Only rm <file> works here. Nothing was deleted.)'; if (!file(arg)) return missing('rm', arg); this.fs.remove(arg); this.emit('fs', 'apfs', 'ssd', 'remove ' + arg, 'kernel', 2); return '';
-      case 'cp': { if (a[0] !== '-c' || a.length !== 3) return usage('cp -c <file> <copy>'); const [, from, to] = a; if (!file(from)) return missing('cp', from); if (from === to) return 'cp: ' + from + ' and ' + to + ' are identical (not copied).'; this.fs.live.files[to] = {id: this.fs.made = (this.fs.made || 0) + 1, ext: [...file(from).ext], hue: file(from).hue, clone: true}; this.fs.pend++; this.emit('fs', 'apfs', 'ssd', 'clone ' + to, 'kernel', 2); return ''; }
+      case 'cp': { if (a[0] !== '-c' || a.length !== 3) return usage('cp -c <file> <copy>'); const [, from, to] = a; if (!file(from)) return missing('cp', from); if (from === to) return 'cp: ' + from + ' and ' + to + ' are identical (not copied).'; Object.defineProperty(this.fs.live.files, to, {value: {id: this.fs.made = (this.fs.made || 0) + 1, ext: [...file(from).ext], hue: file(from).hue, clone: true}, writable: true, enumerable: true, configurable: true}); this.fs.pend++; this.emit('fs', 'apfs', 'ssd', 'clone ' + to, 'kernel', 2); return ''; }
       case 'tmutil': if (a[0] === 'localsnapshot') { this.fs.snap(); this.emit('fs', 'apfs', 'ssd', 'snapshot', 'kernel', 3); return 'NOTE: local snapshots are considered purgeable and may be removed at any time by deleted(8).\nCreated local snapshot with date: ' + this.fs.live.snaps.at(-1).at; } if (a[0] === 'listlocalsnapshots') return ['Snapshots for volume group containing disk /:', ...this.fs.live.snaps.map(s => 'com.apple.TimeMachine.' + s.at + '.local')].join('\n'); return usage('tmutil localsnapshot, or tmutil listlocalsnapshots /');
       case 'diskutil': if (arg !== 'list') return usage('diskutil list'); return DISKS;
       case 'sw_vers': return 'ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131';
