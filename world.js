@@ -34,15 +34,24 @@ const DISKS = `/dev/disk0 (internal, physical):
 const comm = id => { const p = PART[id]; return p ? p.path.split('/').pop().replace(/\.(app|xpc)$/, '') === 'Paint (downloaded)' ? 'Paint' : ({ca: 'ca', webcontent: 'com.apple.WebKit.WebContent', webnet: 'com.apple.WebKit.Networking', download: 'Paint', camerad: 'cameracaptured', mdstores: 'mds_stores', mdworker: 'mdworker_shared'}[id] || p.name) : id; };
 
 class World {
-  constructor() { this.reset(); }
+  constructor(...cores) { this.cores = cores; this.reset(); }   // cores: how many fast and efficient ones
   reset() {
-    this.power = 'on'; this.loggedIn = true; this.log = []; this.procs = new Map(); this.windows = []; this.next = 500; this.typed = ''; this.trip = this.show = this.ask = this.hung = null; this.page = this.cam = this.locked = false; this.cwd = '/Users/you';
-    this.sched = new Sched(); this.vm = new VM(); this.fs = new APFS(); this.ipc = new IPC();
+    this.power = 'on'; this.loggedIn = true; this.log = []; this.procs = new Map(); this.windows = []; this.next = 500; this.typed = ''; this.ask = this.hung = null; this.page = this.cam = this.locked = false; this.cwd = '/Users/you';
+    this.clockUs = 0; this.pulseSeq = 0; this.pulses = [];
+    this.metrics = {syscalls: 0, contextSwitches: 0, kernelTicks: 0, userTicks: 0, kernelTaskPct: 0, ipcCount: 0, lastOp: '', lastKey: 'k', lastKeyCode: 40, lastBits: '01101011'};
+    this.sched = new Sched(...this.cores); this.vm = new VM(); this.fs = new APFS(); this.ipc = new IPC();
     this.add('launchd', 1); for (const p of DAEMONS) this.add(p.id, p.pid);
     this.vm.alloc('windowserver', 6); this.vm.alloc('finder', 3); this.vm.alloc('dock', 2);
     for (const id of ['windowserver', 'finder', 'dock']) this.touchAll(id);
     this.fs.create('Report.pages', 8); this.fs.create('Photo.heic', 12); this.fs.commit(); this.fs.log.length = 1;
     this.say('Desktop ready. launchd is process 1.');
+  }
+  emit(kind, from, to, label, mode = 'app', syscalls = 1) {
+    this.metrics.syscalls += Math.max(0, syscalls | 0);
+    if (kind === 'ipc') this.metrics.ipcCount++;
+    if (label) this.metrics.lastOp = label;
+    this.pulses.push({id: ++this.pulseSeq, t: this.clockUs, kind, from, to, label, mode});
+    if (this.pulses.length > 16) this.pulses.shift();
   }
   say(s) { this.log.unshift(s); if (this.log.length > 30) this.log.pop(); return s; }
   find(id) { for (const p of this.procs.values()) if (p.id === id) return p; }
@@ -70,6 +79,7 @@ class World {
     if (id === 'terminal') this.shell();
     if (id === 'safari') this.ensure('webnet');
     this.say('launchd started ' + p.name + ' (pid ' + p.pid + ').');
+    this.emit('ipc', 'launchd', id, 'spawn ' + p.name, 'kernel', 6);
     return p.pid;
   }
   shell() { // Terminal starts login, and login starts your shell
@@ -101,7 +111,9 @@ class World {
     if (p.id === 'safari') for (const id of ['webcontent', 'webnet']) if (this.find(id)) this.remove(this.find(id));
     if (p.id === 'zsh' && this.find('login')) this.remove(this.find('login'));
     if (p.id === 'terminal') for (const id of ['login', 'zsh', 'ls command']) if (this.find(id)) this.remove(this.find(id));
-    this.say(msg); return {ok: true, msg};
+    this.say(msg);
+    this.emit('kill', 'bsd', p.id, 'exit ' + p.name, 'kernel', 2);
+    return {ok: true, msg};
   }
   login() {
     if (this.locked) { this.locked = false; this.say('You unlocked the Mac. Everything you left open is still running.'); return; }
@@ -109,29 +121,34 @@ class World {
     for (const p of DAEMONS) if (!this.find(p.id)) this.add(p.id);
     this.say('You logged in. launchd started your agents again, each with a new process number.');
   }
-  /* Bring the Mac back to a usable desktop if a journey was left half way. */
-  restore() { this.trip = this.show = this.ask = this.hung = null; if (this.vm.pt.has('hog')) this.vm.exit('hog'); this.cam = this.locked = false; this.windows = this.windows.filter(x => x === 'spotlight' || this.find(x)); if (this.power === 'on' && !this.loggedIn && !this.find('dock')) this.login(); if (this.power === 'sleep') this.power = 'on'; if (this.power !== 'on') this.reset(); }
+  /* Bring the Mac back to a usable desktop if left stopped or under memory pressure. */
+  restore() { this.ask = this.hung = null; if (this.vm.pt.has('hog')) this.vm.exit('hog'); this.cam = this.locked = false; this.windows = this.windows.filter(x => x === 'spotlight' || this.find(x)); if (this.power === 'on' && !this.loggedIn && !this.find('dock')) this.login(); if (this.power === 'sleep') this.power = 'on'; if (this.power !== 'on') this.reset(); }
 
-  /* A clean desktop with only what this journey needs, so the change it makes is easy to see. */
-  begin(t) {
-    if (t.boot) this.reset(); else { this.restore(); if (!this.loggedIn) this.login(); }
-    for (const p of [...this.procs.values()]) if (p.id !== t.needs && !['finder', 'dock'].includes(p.id) && (WINDOWED.has(p.id) && (p.id !== 'spotlight' || this.windows.includes(p.id)) || p.id === 'webcontent') && this.procs.has(p.pid)) this.kill(p.pid);
-    for (const [k, x] of this.sched.threads) if (x.name === 'Music audio') this.sched.remove(k);
-    if (t.needs) { this.ensure(t.needs); this.front(t.needs); }
-    this.windows = this.windows.filter(x => x === t.needs); this.typed = {key: 'O', save: 'Buy milk', copy: 'Buy milk', crash: 'Buy milk'}[t.id] || '';
-    if (t.id === 'save' && this.fs.live.files['Notes.txt']) { this.fs.remove('Notes.txt'); this.fs.commit(); }
-    if (t.id === 'find' && !this.fs.live.files['Notes.txt']) { this.fs.create('Notes.txt', 4); this.fs.commit(); }
-    if (t.id === 'pressure') { for (const id of ['music', 'videocall', 'textedit', 'safari']) this.ensure(id); this.page = true; this.ensure('webcontent'); }
-    this.trip = t.id; this.at = -1;
+  tick(us) {
+    if (this.power !== 'on') return;
+    this.clockUs += us;
+    this.sched.advance(us);
+    this.metrics.contextSwitches = this.sched.switches;
+    const cores = [...this.sched.P.cores, ...this.sched.E.cores];
+    let kBusy = 0, uBusy = 0, ktBusy = 0;
+    const kernProcs = new Set(['kernel', 'windowserver', 'logd', 'mds', 'launchd', 'kernel_task']);
+    for (const c of cores) {
+      if (!c.t) continue;
+      if (c.t.proc === 'kernel' || c.t.proc === 'kernel_task' || c.t.qos === 'RT' || c.t.qos === 'FIX') {
+        kBusy++;
+        if (c.t.proc === 'kernel' || c.t.proc === 'kernel_task') ktBusy++;
+      } else if (kernProcs.has(c.t.proc)) {
+        kBusy++;
+      } else {
+        uBusy++;
+      }
+    }
+    this.metrics.kernelTicks += kBusy;
+    this.metrics.userTicks += uBusy;
+    const zipLoad = this.vm.count('comp') / Math.max(1, this.vm.f.length);
+    const targetPct = Math.min(100, Math.round(ktBusy * 24 + zipLoad * 180 + (this.vm.st.swapout > 0 ? 12 : 0)));
+    this.metrics.kernelTaskPct = Math.round(this.metrics.kernelTaskPct * 0.8 + targetPct * 0.2);
   }
-  /* Show step i (from 0). Going back starts the journey again and replays it that far, so nothing is left over from later steps. */
-  journey(t, i) {
-    if (this.trip !== t.id || i < this.at) this.begin(t);
-    while (this.at < i) this.apply(t.steps[++this.at][5]);
-    this.show = root.DATA.showAt(t.id, i);
-  }
-
-  tick(us) { if (this.power === 'on') this.sched.advance(us); }
 
   apply(effect) {
     if (!effect) return;
@@ -169,7 +186,7 @@ class World {
       case 'sleep': this.power = 'sleep'; break;
       case 'wake': this.power = 'on'; this.locked = true; break;
       case 'lock': this.locked = true; break;
-      case 'off': this.procs.clear(); this.windows = []; this.sched = new Sched(); this.vm = new VM(); this.power = 'off'; this.loggedIn = false; break;
+      case 'off': this.procs.clear(); this.windows = []; this.sched = new Sched(...this.cores); this.vm = new VM(); this.power = 'off'; this.loggedIn = false; break;
       case 'on':
         if (a === 'krn') this.power = 'boot';
         if (a === 'launchd' && !this.find('launchd')) this.add('launchd', 1);
@@ -181,8 +198,8 @@ class World {
   }
 
   /* Terminal: each command acts on the same Mac. */
-  run(line) {
-    const a = String(line).trim().split(/\s+/), c = a.shift(), arg = a.join(' ');
+  run(line, words) {
+    const a = words ? [...words] : String(line).trim().split(/\s+/), c = a.shift(), arg = a.join(' ');
     if (!c) return '';
     if (this.power !== 'on') return '(The Mac is not running.)';
     if (!this.loggedIn) return '(You are logged out, so there is no Terminal. Log in again first.)';
@@ -190,7 +207,7 @@ class World {
     const procs = () => [...this.procs.values()].sort((x, y) => x.pid - y.pid);
     const pad = (s, n) => String(s).padEnd(n), lp = (s, n) => String(s).padStart(n);
     const usage = s => '(Here you can use: ' + s + ')', KILLED = {none: 'no such process', perm: 'operation not permitted'};
-    const file = n => this.fs.live.files[n], missing = (cmd, n) => cmd + ': ' + n + ': No such file or directory';
+    const file = n => Object.prototype.hasOwnProperty.call(this.fs.live.files, n) ? this.fs.live.files[n] : undefined, missing = (cmd, n) => cmd + ': ' + n + ': No such file or directory';
     switch (c) {
       case 'help': return 'ps  ps -axco pid,ppid,user,comm  top\nkill [-9] <pid>  killall <name>  sudo kill <pid>\nopen -a <app>\nls  touch <file>  rm <file>  cp -c <file> <copy>\ntmutil localsnapshot  tmutil listlocalsnapshots /\nvm_stat  diskutil list  launchctl list\nsysctl hw.pagesize | hw.ncpu\nsw_vers  uname -a  csrutil status  whoami  clear';
       case 'ps':
@@ -205,11 +222,11 @@ class World {
       case 'sudo': { const n = a.at(-1); if (a[0] !== 'kill' || !/^\d+$/.test(n)) return usage('sudo kill <pid>'); const r = this.kill(Number(n)); return '(A real Mac asks for your password first.)' + (r.ok ? '' : '\nkill: ' + n + ': ' + KILLED[r.why][0].toUpperCase() + KILLED[r.why].slice(1)); }
       case 'killall': { const p = procs().find(x => x.name === arg && x.user === 'you'); if (!p) return 'No matching processes belonging to you were found'; const r = this.kill(p.pid, 'you'); return '(' + r.msg + ')'; }
       case 'open': { const name = arg.replace(/^-a\s+/, '').replace(/["']/g, '').toLowerCase(), id = Object.keys(APPNAMES).find(k => APPNAMES[k].toLowerCase() === name); if (!a[0] || a[0] !== '-a') return usage('open -a TextEdit'); if (!id) return "Unable to find application named '" + arg.slice(3) + "'"; this.ensure(id); return ''; }
-      case 'ls': return arg ? usage('ls') : Object.keys(this.fs.live.files).sort().join('   ');
-      case 'touch': if (!arg) return 'usage: touch file'; if (!file(arg)) this.fs.create(arg, 1); return '';
-      case 'rm': if (String(a[0]).startsWith('-')) return '(Only rm <file> works here. Nothing was deleted.)'; if (!file(arg)) return missing('rm', arg); this.fs.remove(arg); return '';
-      case 'cp': { if (a[0] !== '-c' || a.length !== 3) return usage('cp -c <file> <copy>'); const [, from, to] = a; if (!file(from)) return missing('cp', from); if (from === to) return 'cp: ' + from + ' and ' + to + ' are identical (not copied).'; this.fs.live.files[to] = {ext: [...file(from).ext], hue: file(from).hue, clone: true}; this.fs.pend++; return ''; }
-      case 'tmutil': if (a[0] === 'localsnapshot') { this.fs.snap(); return 'NOTE: local snapshots are considered purgeable and may be removed at any time by deleted(8).\nCreated local snapshot with date: ' + this.fs.live.snaps.at(-1).at; } if (a[0] === 'listlocalsnapshots') return ['Snapshots for volume group containing disk /:', ...this.fs.live.snaps.map(s => 'com.apple.TimeMachine.' + s.at + '.local')].join('\n'); return usage('tmutil localsnapshot, or tmutil listlocalsnapshots /');
+      case 'ls': this.emit('fs', 'bsd', 'apfs', 'readdir', 'kernel', 2); return arg ? usage('ls') : Object.keys(this.fs.live.files).sort().join('   ');
+      case 'touch': if (!arg) return 'usage: touch file'; if (!file(arg)) { this.fs.create(arg, 1); this.emit('fs', 'apfs', 'ssd', 'create ' + arg, 'kernel', 3); } return '';
+      case 'rm': if (String(a[0]).startsWith('-')) return '(Only rm <file> works here. Nothing was deleted.)'; if (!file(arg)) return missing('rm', arg); this.fs.remove(arg); this.emit('fs', 'apfs', 'ssd', 'remove ' + arg, 'kernel', 2); return '';
+      case 'cp': { if (a[0] !== '-c' || a.length !== 3) return usage('cp -c <file> <copy>'); const [, from, to] = a; if (!file(from)) return missing('cp', from); if (from === to) return 'cp: ' + from + ' and ' + to + ' are identical (not copied).'; Object.defineProperty(this.fs.live.files, to, {value: {id: this.fs.made = (this.fs.made || 0) + 1, ext: [...file(from).ext], hue: file(from).hue, clone: true}, writable: true, enumerable: true, configurable: true}); this.fs.pend++; this.emit('fs', 'apfs', 'ssd', 'clone ' + to, 'kernel', 2); return ''; }
+      case 'tmutil': if (a[0] === 'localsnapshot') { this.fs.snap(); this.emit('fs', 'apfs', 'ssd', 'snapshot', 'kernel', 3); return 'NOTE: local snapshots are considered purgeable and may be removed at any time by deleted(8).\nCreated local snapshot with date: ' + this.fs.live.snaps.at(-1).at; } if (a[0] === 'listlocalsnapshots') return ['Snapshots for volume group containing disk /:', ...this.fs.live.snaps.map(s => 'com.apple.TimeMachine.' + s.at + '.local')].join('\n'); return usage('tmutil localsnapshot, or tmutil listlocalsnapshots /');
       case 'diskutil': if (arg !== 'list') return usage('diskutil list'); return DISKS;
       case 'sw_vers': return 'ProductName:\t\tmacOS\nProductVersion:\t\t27.2.1\nBuildVersion:\t\t26B131';
       case 'uname': return arg === '-a' ? 'Darwin your-mac.local 27.2.0 Darwin Kernel Version 27.2.0: Thu Oct 15 00:02:46 PDT 2026; root:xnu-13432.41.4~25/RELEASE_ARM64_T8103 arm64' : 'Darwin';

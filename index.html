@@ -2,52 +2,140 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>What happens when you type one letter? Inside macOS</title>
-<meta name="description" content="Type one letter and fly after it, from a whole Mac down to the atoms.">
+<title>Inside macOS — Interactive 3D Schematic</title>
+<meta name="description" content="A unified, operable 3D MacBook Pro and macOS schematic. Type on it, open apps, run Terminal, take it apart, and dive live into any chip, core, transistor, memory cell, APFS block, or pixel.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#070a1c">
+<meta name="theme-color" content="#05060f">
 <link rel="icon" href="icon.svg">
-<link rel="stylesheet" href="dive.css">
+<link rel="stylesheet" href="mac3d.css">
+<link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
 <script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
-<body class="first">
-<canvas id="stage" tabindex="0" role="application" aria-label="3D view. Drag to look around, pinch or scroll to fly in and out, arrow keys to turn."></canvas>
-<div id="labels"></div>
-<header>
-  <p id="inside" hidden></p>
-  <h1 id="place">The Mac</h1>
-  <p id="size"></p>
-  <p id="scale" hidden></p>
-  <a id="tour" href="tour.html">All tours</a>
-</header>
-<nav id="ladder" aria-label="Places, from big to small"></nav>
-<nav id="journey" aria-label="Your letter's journey"></nav>
-<main id="dock">
-  <button id="back" class="pill" hidden>Back to the letter</button>
-  <section id="card" aria-live="polite"><small id="step" hidden></small><h2 id="what">Press a letter</h2><p id="say"></p><div id="aid" hidden></div><div id="spent" hidden></div></section>
-  <div id="panel"><div id="trip" hidden>
-    <button id="prev" aria-label="Step back">‹</button>
-    <div id="bar"></div>
-    <button id="pause" aria-label="Pause">❚❚</button>
-    <button id="next">Next</button>
+<body>
+<h1 id="page-title">Inside macOS <small>14-inch, 2021, M1 Pro</small></h1>
+<canvas id="stage" tabindex="0" role="application" aria-label="Interactive 3D MacBook Pro and macOS schematic. Your keyboard types on it. Drag to turn, scroll to zoom, or use Dive in to inspect any layer live."></canvas>
+<svg id="lines" aria-hidden="true"><path/></svg>
+<div id="labels" aria-hidden="true"></div>
+<p id="hint" hidden></p>
+<p id="tip" hidden aria-hidden="true"></p>
+<textarea id="typer" class="sr" tabindex="-1" aria-label="Type on the Mac" autocapitalize="off" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<p id="status" role="status" class="sr"></p>
+
+<header id="dive-hud" hidden aria-label="Current schematic depth">
+  <div class="dive-top">
+    <nav id="dive-crumbs" aria-label="Scale breadcrumb"></nav>
+    <button type="button" id="dive-back" class="dive-btn">Back to Mac</button>
   </div>
-  <button id="cost" hidden aria-haspopup="dialog"><span id="c-run">Your app asked the kernel for help <b id="c-calls">0</b> times</span><span id="c-end">What one letter costs, and what is simplified</span><i aria-hidden="true">›</i></button>
-  <div id="again" hidden><button id="more">Type another</button><button id="slowly">100× slower</button><button id="realtime">Real speed</button></div>
-  <div id="keys" hidden></div>
-  <div id="run">
-    <button id="key" aria-label="Press the K key">K</button>
-    <p id="hint">or any letter on your keyboard</p>
-    <button id="letters" aria-expanded="false" aria-controls="keys">All letters</button>
-    <div id="speed" role="radiogroup" aria-label="Speed"><button role="radio" data-m="follow" aria-checked="true">Guided tour</button><button role="radio" data-m="slow" aria-checked="false">100× slow</button><button role="radio" data-m="real" aria-checked="false">Real speed</button></div>
-  </div></div>
-</main>
-<dialog id="about" aria-labelledby="ab"><form method="dialog"><button class="x" aria-label="Close">✕</button></form><div id="ab-body"></div></dialog>
-<p id="wait">Building the Mac…</p>
-<div id="fail" hidden><h2>This page needs 3D graphics</h2><p>Your browser could not start them. <a href="deep.html">Read how each part works instead</a>.</p></div>
-<script src="data.js"></script>
-<script src="plain.js"></script>
-<script src="stops.js"></script>
-<script src="letter.js"></script>
-<script type="module" src="dive.js"></script>
+  <div class="dive-meta">
+    <span id="dive-size"></span>
+    <span id="dive-note"></span>
+  </div>
+  <p id="dive-summary"></p>
+  <div class="dive-controls">
+    <div id="dive-children" role="group" aria-label="Dive deeper"></div>
+    <div id="time-dial" role="group" aria-label="Simulation speed">
+      <button type="button" data-time="live" aria-pressed="true">Live 1×</button>
+      <button type="button" data-time="slow" aria-pressed="false">Slow</button>
+      <button type="button" data-time="micro" aria-pressed="false">Micro</button>
+      <button type="button" data-time="pause" aria-pressed="false">Pause</button>
+    </div>
+  </div>
+</header>
+
+<div id="panels">
+<section id="card" hidden aria-label="About this part">
+  <button type="button" class="off" data-off="what" aria-label="Close">×</button>
+  <h2 id="card-name"></h2>
+  <p id="card-text"></p>
+  <small id="card-from"></small>
+  <button type="button" id="card-dive" hidden>Dive inside →</button>
+</section>
+<section id="meters" hidden aria-label="What the chip is doing">
+  <button type="button" class="off" data-off="meters" aria-label="Close">×</button>
+  <h2>What the chip is doing</h2>
+  <div id="cores"></div>
+  <p id="load"></p>
+  <p id="telemetry" class="telemetry"></p>
+  <div class="row" role="group" aria-label="Live workload">
+    <button type="button" data-load="" aria-pressed="true">Idle</button>
+    <button type="button" data-load="heavy" aria-pressed="false">Heavy app</button>
+    <button type="button" data-load="ai" aria-pressed="false">Quiet AI</button>
+    <button type="button" data-load="poll" aria-pressed="false">Polling AI</button>
+    <button type="button" data-load="pressure" aria-pressed="false">Mem hog</button>
+  </div>
+  <p id="load-say"></p>
+  <small>Live simulated telemetry</small>
+</section>
+</div>
+<section id="flow" hidden aria-label="The signal you just sent">
+  <button type="button" class="off" data-off="flow" aria-label="Close">×</button>
+  <ol id="flow-steps"></ol>
+  <p id="flow-say"></p>
+  <small id="flow-note"></small>
+</section>
+
+<div id="bar">
+  <div id="tools" role="toolbar" focusgroup="toolbar wrap" aria-label="The Mac" aria-controls="stage">
+    <button type="button" id="whole" hidden>Whole Mac</button>
+    <button type="button" id="all" hidden>Whole screen</button>
+    <button type="button" id="type" hidden>Keyboard</button>
+    <button type="button" id="lid">Close lid</button>
+    <button type="button" id="flip">Turn over</button>
+    <button type="button" id="apart">Take apart</button>
+    <button type="button" id="color"><span class="wide">Make it silver</span><span class="thin">Silver</span></button>
+    <button type="button" id="reset" aria-label="Reset" hidden>Reset</button>
+    <span role="separator" aria-orientation="vertical"></span>
+    <button type="button" id="dive-btn" popovertarget="dive-menu">Dive in</button>
+    <button type="button" id="explain" popovertarget="more">Explain</button>
+  </div>
+</div>
+
+<div id="dive-menu" popover aria-label="Dive into a live component">
+  <button type="button" class="off" popovertarget="dive-menu" popovertargetaction="hide" aria-label="Close">×</button>
+  <h2>Dive into live schematic</h2>
+  <p class="menu-sub">Operate the Mac at any scale. Your typing and workloads keep running underneath.</p>
+  <div id="dive-list" class="dive-list"></div>
+  <label class="xray-row"><span><b>macOS X-ray</b>Float live kernel, services &amp; apps over the board</span><input type="checkbox" role="switch" id="d-xray"></label>
+</div>
+
+<div id="more" popover aria-label="Explanations">
+  <button type="button" class="off" popovertarget="more" popovertargetaction="hide" aria-label="Close">×</button>
+  <h2>Explanations</h2>
+  <label><span><b>Names</b>Label the parts you can see</span><input type="checkbox" role="switch" id="s-names"></label>
+  <label><span><b>What it does</b>Click any part to read about it</span><input type="checkbox" role="switch" id="s-what"></label>
+  <label><span><b>Follow the signal</b>See where each key and click goes</span><input type="checkbox" role="switch" id="s-flow"></label>
+  <label><span><b>Slow motion</b>Signals move four times slower</span><input type="checkbox" role="switch" id="s-slow"></label>
+  <label><span><b>Chip activity</b>Cores, workloads &amp; syscall telemetry</span><input type="checkbox" role="switch" id="s-meters"></label>
+  <label><span><b>macOS X-ray</b>Live kernel, services &amp; IPC above the chip</span><input type="checkbox" role="switch" id="s-xray"></label>
+  <button type="button" id="how" popovertarget="sources">How accurate is this?</button>
+</div>
+
+<div id="sources" popover aria-label="How accurate is this?">
+  <h2>How accurate is this?</h2>
+  <p>This is a 14-inch MacBook Pro from 2021 with the M1 Pro chip, running a live simulated macOS engine.</p>
+  <ul>
+    <li><b>Published by Apple:</b> outside dimensions, display, ports, memory, and battery capacity.</li>
+    <li><b>Measured from photos:</b> keys, ports, speaker areas, main chips, fans, and battery packs, to about half a millimeter.</li>
+    <li><b>Estimated:</b> internal heights, thicknesses, and speaker hole patterns not visible from above.</li>
+    <li><b>Simulated:</b> the desktop, XNU scheduler (6P+2E), virtual memory compressor, APFS 96-block copy-on-write state, and IPC telemetry.</li>
+    <li><b>Simplified:</b> deep-dive transistor, atom, memory cell, and liquid crystal scales are schematic views, not to physical scale.</li>
+  </ul>
+  <p>Sources: <a href="https://support.apple.com/en-us/111902" target="_blank" rel="noopener">Apple specifications</a>, <a href="https://support.apple.com/en-us/102172" target="_blank" rel="noopener">kernel_task guide</a>, and <a href="https://github.com/apple-oss-distributions/xnu" target="_blank" rel="noopener">XNU source</a>. Not made or approved by Apple.</p>
+  <button type="button" popovertarget="sources" popovertargetaction="hide">Close</button>
+</div>
+
+<p id="slow">Getting the 3D Mac ready…</p>
+<div id="fail" hidden><h2>This needs 3D graphics</h2><p>Your browser could not start WebGL. Try Chrome, Edge, Safari, or Firefox with hardware acceleration enabled.</p></div>
+<noscript><p style="position:fixed;inset:40% 10% auto;color:#fff">This page needs JavaScript.</p></noscript>
+<script src="mbpdata.js" defer></script>
+<script src="mbptrace.js" defer></script>
+<script src="appicons.js" defer></script>
+<script src="sim.js" defer></script>
+<script src="data.js" defer></script>
+<script src="world.js" defer></script>
+<script src="macos.js" defer></script>
+<script src="macview.js" defer></script>
+<script src="schematic.js" defer></script>
+<script type="module" src="mac3d.js" onerror="slow.firstChild.data = 'The 3D parts could not be downloaded. Reload to try again.'; slow.className = 'now'; bar.hidden = true"></script>
 </body>
 </html>

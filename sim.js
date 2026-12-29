@@ -18,11 +18,17 @@ const RANK = {RT: 0, FIX: 1, FG: 2, IN: 3, DF: 4, UT: 5, BG: 6};
 const TICK = 500, KEEP = 240000, E_SPEED = 0.4;
 
 class Sched {
-  constructor() {
-    this.now = 0; this.nid = 1; this.threads = new Map(); this.groups = new Map(); this.notes = [];
-    const cl = (name, n) => ({name, cores: Array.from({length: n}, (_, i) => ({id: name + i, t: null, q: 0, hold: 0, segs: []})),
+  constructor(fast = 4, slow = 4) {
+    this.now = 0; this.rem = 0; this.switches = 0; this.procCpu = new Map(); this.nid = 1; this.threads = new Map(); this.groups = new Map(); this.notes = [];
+    const cl = (name, n) => ({name, cores: Array.from({length: n}, (_, i) => ({id: name + i, t: null, ctx: null, q: 0, hold: 0, segs: []})),
       b: Object.fromEntries(Object.keys(QOS).map(k => [k, {wait: [], dl: 0, warp: QOS[k].warp, warpEnd: 0, starve: 0}]))});
-    this.P = cl('P', 4); this.E = cl('E', 4); this.cl = [this.P, this.E];
+    this.P = cl('P', fast); this.E = cl('E', slow); this.cl = [this.P, this.E];
+  }
+  syncCtx() {
+    for (const c of this.cl) for (const k of c.cores) {
+      const id = k.t ? k.t.id : null;
+      if (id !== k.ctx) { this.switches++; k.ctx = id; }
+    }
   }
   note(s) { this.notes.push({t: this.now, s}); if (this.notes.length > 40) this.notes.shift(); }
   add(o) {
@@ -36,6 +42,7 @@ class Sched {
     const t = this.threads.get(id); if (!t) return;
     for (const c of this.cl) { for (const k of c.cores) if (k.t === t) this.off(k); for (const b of Object.values(c.b)) b.wait = b.wait.filter(x => x !== t); }
     this.threads.delete(id);
+    this.syncCtx();
   }
   killProc(p) { for (const t of [...this.threads.values()]) if (t.proc === p) this.remove(t.id); }
   busyLower(c, t) { return c.cores.find(k => k.t && RANK[k.t.qos] > RANK[t.qos] && k.hold <= this.now); }
@@ -55,6 +62,7 @@ class Sched {
       const v = c.cores.filter(k => k.t && RANK[k.t.qos] > RANK[t.qos] && k.hold <= this.now).sort((x, y) => x.t.base - y.t.base)[0];
       if (v) { const old = this.off(v); this.enq(old, c, true); this.run(v, c); }
     }
+    this.syncCtx();
   }
   enq(t, c, head) {
     const b = c.b[t.qos]; if (!b.wait.length) b.dl = Math.max(b.dl, this.now + QOS[t.qos].wcel);
@@ -112,7 +120,7 @@ class Sched {
     for (const c of this.cl) for (const k of c.cores) {
       const t = k.t; if (!t) continue;
       const w = TICK * (c === this.E ? E_SPEED : 1); active.add(t.proc);
-      t.left -= w; t.cpu += TICK; t.usage += TICK; k.q -= TICK; this.groups.get(t.proc).used += TICK;
+      t.left -= w; t.cpu += TICK; this.procCpu.set(t.proc, (this.procCpu.get(t.proc) || 0) + TICK); t.usage += TICK; k.q -= TICK; this.groups.get(t.proc).used += TICK;
       if (t.left <= 0) {
         this.off(k); if (t.once) { this.threads.delete(t.id); continue; }
         t.state = 'blocked'; t.wake = now + t.sleep; t.left = t.run;
@@ -121,12 +129,18 @@ class Sched {
     for (const t of [...this.threads.values()]) if (t.state === 'blocked' && t.wake <= now) this.ready(t);
     for (const c of this.cl) for (const k of c.cores) if (!k.t) this.run(k, c);
     for (const c of this.cl) for (const k of c.cores) if (!k.t) this.steal(k, c);
+    this.syncCtx();
     const d = Math.pow(0.5, TICK / 125000);
     for (const [p, g] of this.groups) { g.used *= d; g.blocked = g.blocked * d + (active.has(p) ? 0 : TICK); }
     for (const t of this.threads.values()) { t.usage *= d; t.pri = RANK[t.qos] < 2 ? t.base : Math.max(0, t.base - Math.floor(t.usage / 12000)); }
     if (now % 20000 === 0) for (const c of this.cl) for (const k of c.cores) k.segs = k.segs.filter(s => s.end === null || s.end > now - KEEP);
   }
-  advance(us) { for (let n = Math.floor(us / TICK); n > 0; n--) this.step(); }
+  advance(us) {
+    const total = (this.rem || 0) + Math.max(0, us);
+    const n = Math.floor(total / TICK);
+    this.rem = total - n * TICK;
+    for (let i = 0; i < n; i++) this.step();
+  }
 }
 
 /* ---------- Virtual memory: 16 KB pages, copy-on-write, compressor, swap ---------- */
@@ -213,18 +227,20 @@ class VM {
 }
 
 /* ---------- APFS: copy-on-write blocks, checkpoints, clones, snapshots ---------- */
+const hasOwn = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+const setOwn = (o, k, v) => Object.defineProperty(o, k, {value: v, writable: true, enumerable: true, configurable: true});
 class APFS {
   constructor(n = 96) { this.n = n; this.xid = 1; this.live = {files: {}, snaps: [], meta: [0, 1]}; this.disk = this.copy(this.live); this.next = 2; this.pend = 0; this.log = []; this.hue = 0; }
   copy(s) { return JSON.parse(JSON.stringify(s)); }
   say(s) { this.log.unshift(s); if (this.log.length > 20) this.log.pop(); return s; }
   used() { const u = new Map(), add = (b, tag, k) => { if (!u.has(b)) u.set(b, {live: [], snap: [], old: []}); u.get(b)[k].push(tag); };
     const walk = (s, k) => { for (const [n, f] of Object.entries(s.files)) f.ext.forEach(b => add(b, n, k)); };
-    walk(this.live, 'live'); this.live.snaps.forEach(s => s.files && walk(s, 'snap')); walk(this.disk, 'old'); this.disk.snaps.forEach(s => walk(s, 'old')); this.live.meta.forEach(b => add(b, 'tree', 'live')); this.disk.meta.forEach(b => add(b, 'tree', 'old')); return u; }
+    walk(this.live, 'live'); this.live.snaps.forEach(s => s.files && walk(s, 'snap')); walk(this.disk, 'old'); this.disk.snaps.forEach(s => s.files && walk(s, 'old')); this.live.meta.forEach(b => add(b, 'tree', 'live')); this.disk.meta.forEach(b => add(b, 'tree', 'old')); return u; }
   grab(n) { const u = this.used(), r = []; for (let i = 0; i < this.n && r.length < n; i++) { const b = (this.next + i) % this.n; if (!u.has(b)) r.push(b); } if (r.length < n) return null; this.next = (r[n - 1] + 1) % this.n; return r; }
-  create(name, n) { if (this.live.files[name]) return this.say(name + ' already exists.'); const e = this.grab(n); if (!e) return this.say('No space left on the container (ENOSPC).'); this.live.files[name] = {ext: e, hue: this.hue++ % 6}; this.pend++; return this.say('Wrote ' + name + ' into ' + n + ' free blocks. The new tree is only in memory until the next checkpoint.'); }
-  edit(name, i) { const f = this.live.files[name]; if (!f) return this.say('No such file.'); i = i % f.ext.length; const e = this.grab(1); if (!e) return this.say('No space left on the container (ENOSPC).'); const old = f.ext[i]; f.ext[i] = e[0]; this.pend++; return this.say('Changed one block of ' + name + '. APFS wrote it to block ' + e[0] + ' and left block ' + old + ' untouched.'); }
-  clone(name) { const f = this.live.files[name]; if (!f) return this.say('No such file.'); let i = 2, n; const base = name.replace(/ copy.*$/, ''); n = base + ' copy'; while (this.live.files[n]) n = base + ' copy ' + i++; this.live.files[n] = {ext: [...f.ext], hue: f.hue, clone: true}; this.pend++; return this.say('Cloned ' + name + '. Both files point at the same ' + f.ext.length + ' blocks, so no file data was copied.'); }
-  remove(name) { const f = this.live.files[name]; if (!f) return this.say('No such file.'); delete this.live.files[name]; this.pend++; const s = f.ext.filter(b => { const u = this.live; return u.snaps.some(x => Object.values(x.files).some(y => y.ext.includes(b))) || Object.values(u.files).some(y => y.ext.includes(b)); }).length; return this.say('Deleted ' + name + '. ' + (s ? s + ' of its ' + f.ext.length + ' blocks stay in use because a snapshot or clone still points at them.' : 'Its blocks become reusable after the next checkpoint.')); }
+  create(name, n) { if (hasOwn(this.live.files, name)) return this.say(name + ' already exists.'); const e = this.grab(n); if (!e) return this.say('No space left on the container (ENOSPC).'); setOwn(this.live.files, name, {id: this.made = (this.made || 0) + 1, ext: e, hue: this.hue++ % 6}); this.pend++; return this.say('Wrote ' + name + ' into ' + n + ' free blocks. The new tree is only in memory until the next checkpoint.'); }
+  edit(name, i) { const f = hasOwn(this.live.files, name) ? this.live.files[name] : null; if (!f) return this.say('No such file.'); i = i % f.ext.length; const e = this.grab(1); if (!e) return this.say('No space left on the container (ENOSPC).'); const old = f.ext[i]; f.ext[i] = e[0]; this.pend++; return this.say('Changed one block of ' + name + '. APFS wrote it to block ' + e[0] + ' and left block ' + old + ' untouched.'); }
+  clone(name) { const f = hasOwn(this.live.files, name) ? this.live.files[name] : null; if (!f) return this.say('No such file.'); let i = 2, n; const base = name.replace(/ copy.*$/, ''); n = base + ' copy'; while (hasOwn(this.live.files, n)) n = base + ' copy ' + i++; setOwn(this.live.files, n, {id: this.made = (this.made || 0) + 1, ext: [...f.ext], hue: f.hue, clone: true}); this.pend++; return this.say('Cloned ' + name + '. Both files point at the same ' + f.ext.length + ' blocks, so no file data was copied.'); }
+  remove(name) { const f = hasOwn(this.live.files, name) ? this.live.files[name] : null; if (!f) return this.say('No such file.'); delete this.live.files[name]; this.pend++; const s = f.ext.filter(b => { const u = this.live; return u.snaps.some(x => Object.values(x.files).some(y => y.ext.includes(b))) || Object.values(u.files).some(y => y.ext.includes(b)); }).length; return this.say('Deleted ' + name + '. ' + (s ? s + ' of its ' + f.ext.length + ' blocks stay in use because a snapshot or clone still points at them.' : 'Its blocks become reusable after the next checkpoint.')); }
   snap() { const id = this.live.snaps.length ? this.live.snaps[this.live.snaps.length - 1].id + 1 : 1; const d = new Date(), z = x => String(x).padStart(2, '0'); this.live.snaps.push({id, at: d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + '-' + z(d.getHours()) + z(d.getMinutes()) + z(d.getSeconds()), files: this.copy(this.live.files)}); this.pend++; return this.say('Snapshot ' + id + ' keeps the current tree. It used no new data blocks.'); }
   unsnap() { const s = this.live.snaps.shift(); if (!s) return this.say('There are no snapshots.'); this.pend++; return this.say('Deleted snapshot ' + s.id + '. Blocks only it was holding can now be reused.'); }
   commit() { const m = this.grab(2); if (!m) return this.say('No room to write the new tree.'); this.live.meta = m; this.disk = this.copy(this.live); this.xid++; this.pend = 0; return this.say('Checkpoint ' + this.xid + ': the new tree went to blocks ' + m.join(' and ') + ', then a new superblock made it current in one step.'); }
