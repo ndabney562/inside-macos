@@ -15,6 +15,19 @@ const REAL = new Set('awk brew bash caffeinate chmod chown curl defaults df dig 
 const TUNES = [['Orbit', 72], ['Nebula', 58], ['Signal', 84]];
 const SHIFT = {Backquote: '`~', Digit1: '1!', Digit2: '2@', Digit3: '3#', Digit4: '4$', Digit5: '5%', Digit6: '6^', Digit7: '7&', Digit8: '8*', Digit9: '9(', Digit0: '0)', Minus: '-_', Equal: '=+', BracketLeft: '[{', BracketRight: ']}', Backslash: '\\|', Semicolon: ';:', Quote: '\'"', Comma: ',<', Period: '.>', Slash: '/?', Space: '  '};
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), inside = (h, x, y) => x >= h.x && x <= h.x + h.w && y >= h.y && y <= h.y + h.h, activityFit = v => Math.max(1, Math.floor(((v.h || 500) - 40 - 118) / 25));
+const hasOwn = (o, k) => o != null && Object.prototype.hasOwnProperty.call(o, k);
+function termLines(v, prompt) {
+  const cols = Math.max(20, v.cols || 80), all = [];
+  for (const l of [...(v.out || []), prompt + (v.line || '')]) {
+    const s = String(l).replace(/\t/g, '  ');
+    for (let k = 0; k === 0 || k < s.length; k += cols) all.push(s.slice(k, k + cols));
+  }
+  return all;
+}
+function termFit(v) {
+  const fs = 13 + (v.fs || 0), lh = Math.round(fs * 1.4), bodyH = Math.max(lh, (v.h || SIZE.terminal[1]) - 40);
+  return Math.max(1, Math.floor((bodyH - 18) / lh));
+}
 const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
 const HELP = 'Your browser keeps some shortcuts for itself. For those, click the Command key on this Mac first, then press the letter.\n\nCommand-Space   find an app\nCommand-Tab   go to the last app\nCommand-N   new window\nCommand-W   close the window\nCommand-Q   quit the app\nCommand-S   save\nCommand-Z   undo\nControl-Up   see every window\nControl-Command-Q   lock';
@@ -41,13 +54,13 @@ class MacOS {
     this.wins.forEach(x => this.own(x)); let v = more?.file ? this.wins.find(x => x.file === more.file) : more ? null : [...this.wins].reverse().find(x => x.app === app);
     this.start(app); this.menu = this.spot = this.panel = null; this.mission = false;
     if (!v) { const [w, h] = SIZE[app], i = this.n % 6; v = {n: this.n++, app, w, h, x: clamp((W - w) / 2 + (i - 2) * 46, 20, W - w - 20), y: clamp((H - h) / 2 - 60 + i * 26, 46, H - h - 110), born: this.t, scroll: 0};
-      if (app === 'textedit') Object.assign(v, {text: '', at: 0}, more, {fid: this.w.fs.live.files[more?.file]?.id}); if (app === 'terminal') Object.assign(v, {out: ['Last login: ' + this.date().replace(/ [A-Z0-9+:-]+ \d{4}$/, '') + ' on ttys000', 'Type help to see what works here.'], cwd: [], line: '', past: [], back: 0}); if (app === 'settings') v.tab = 'General'; if (app === 'safari') Object.assign(v, {url: '', page: ''}); if (app === 'finder') Object.assign(v, more); }
+      if (app === 'textedit') Object.assign(v, {text: '', at: 0}, more, {fid: more?.file && hasOwn(this.w.fs.live.files, more.file) ? this.w.fs.live.files[more.file].id : undefined}); if (app === 'terminal') Object.assign(v, {out: ['Last login: ' + this.date().replace(/ [A-Z0-9+:-]+ \d{4}$/, '') + ' on ttys000', 'Type help to see what works here.'], cwd: [], line: '', past: [], back: 0}); if (app === 'settings') v.tab = 'General'; if (app === 'safari') Object.assign(v, {url: '', page: ''}); if (app === 'finder') Object.assign(v, more); }
     for (const x of this.wins) if (x.app === app) x.hid = false; v.min = false; this.front(v); this.say('open', app); return v;
   }
   front(v) { this.wins = this.wins.filter(x => x !== v); this.wins.push(v); this.app = v.app === 'about' ? 'finder' : v.app; this.dirty = true; }
   /* A new TextEdit document with words in it asks before it goes. One that already has a file saves itself, as TextEdit does. */
   /* A window can outlive its file. If another file has that name now, the words here are a new document. */
-  own(v) { const f = v.file && this.w.fs.live.files[v.file]; if (f && f.id !== v.fid) v.file = v.saved = v.fid = undefined; }
+  own(v) { const f = v.file && hasOwn(this.w.fs.live.files, v.file) ? this.w.fs.live.files[v.file] : null; if (f && f.id !== v.fid) v.file = v.saved = v.fid = undefined; }
   unsaved(v) { if (v?.file) this.own(v); return v?.app === 'textedit' && v.text !== (v.saved ?? ''); }
   close(v, then) {
     if (!v) return; const go = () => { this.drop(v); then?.(); };
@@ -77,9 +90,9 @@ class MacOS {
   }
   /* True once the words are safely on the disk. When there is no room, the document stays open and unsaved. */
   save(v = this.acting()) {
-    if (v?.app !== 'textedit') return; this.own(v); const fs = this.w.fs, live = fs.live.files; let f = v.file; if (!f) { let k = 1; f = 'Untitled.txt'; while (live[f]) f = `Untitled ${++k}.txt`; }
-    if (v.file && live[f] && this.files[f] === v.text) { v.saved = v.text; return true; }
-    const fresh = !live[f], was = fs.xid, old = fresh ? null : [...live[f].ext], due = fs.pend; if (fresh) fs.create(f, 1); else fs.edit(f, 0); if (fs.pend > due) fs.commit();
+    if (v?.app !== 'textedit') return; this.own(v); const fs = this.w.fs, live = fs.live.files; let f = v.file; if (!f) { let k = 1; f = 'Untitled.txt'; while (hasOwn(live, f)) f = `Untitled ${++k}.txt`; }
+    if (v.file && hasOwn(live, f) && hasOwn(this.files, f) && this.files[f] === v.text) { v.saved = v.text; return true; }
+    const fresh = !hasOwn(live, f), was = fs.xid, old = fresh ? null : [...live[f].ext], due = fs.pend; if (fresh) fs.create(f, 1); else fs.edit(f, 0); if (fs.pend > due) fs.commit();
     if (fs.xid === was) { if (fresh) delete live[f]; else live[f].ext = old; fs.pend = due; this.query({title: `The document “${f.replace(/\.txt$/, '')}” could not be saved.`, text: 'The disk is full. Delete some files, then try again.', buttons: [['OK']]}); return false; }
     v.file = f; v.fid = live[f].id; this.files[f] = v.saved = v.text;
     this.w.emit?.('fs', 'apfs', 'ssd', 'save ' + f, 'kernel', 6);
@@ -176,14 +189,15 @@ class MacOS {
     const path = p => { let q = /^(~|\/Users\/you)(\/|$)/.test(p) ? [] : p.startsWith('/') ? null : [...v.cwd]; if (!q) return null; for (const s of p.replace(/^(~|\/Users\/you)/, '').split('/')) if (s === '..') { if (!q.length) return null; q.pop(); } else if (s && s !== '.') q.push(s); return q; };
     const folder = q => q && (!q.length || q.length === 1 && HOME.includes(q[0])), file = p => { const q = path(p); return q?.length === 2 && q[0] === 'Desktop' ? q[1] : null; }, only = '(This Mac keeps its files on the Desktop. Try: cd Desktop)';
     if (c === 'pwd') return '/Users/you' + v.cwd.map(s => '/' + s).join(''); if (c === 'date' && !a.length) return this.date(); if (c === 'echo') return a.join(' ') || ' ';
-    if (c === 'cd') { const q = path(a[0] ?? '~'); if (folder(q)) { v.cwd = q; return ''; } return (file(a[0]) in live() ? 'cd: not a directory: ' : 'cd: no such file or directory: ') + a[0]; }
+    if (c === 'cd') { const q = path(a[0] ?? '~'); if (folder(q)) { v.cwd = q; return ''; } return (hasOwn(live(), file(a[0])) ? 'cd: not a directory: ' : 'cd: no such file or directory: ') + a[0]; }
     if (c === 'ls') {
-      const f = a.filter(x => x[0] === '-').join(''), p = a.find(x => x[0] !== '-') ?? '.', q = path(p), one = file(p); if (/[^-la1]/.test(f)) return '(Here you can use: ls, ls -l, ls <folder>)'; if (!folder(q) && !(one in live())) return none('ls', p);
-      const names = one in live() ? [one] : !q.length ? HOME : q[0] === 'Desktop' ? Object.keys(live()).sort() : [], d = this.now(), when = `${MONTHS[d.getMonth()].slice(0, 3)} ${String(d.getDate()).padStart(2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-      if (!f.includes('l')) { const room = v.cols || 80, w = Math.floor((Math.max(0, ...names.map(n => n.length)) + 8) / 8) * 8, k = f.includes('1') || room < w * 2 ? 1 : Math.floor(room / w), rows = Math.ceil(names.length / k); return Array.from({length: rows}, (_, r) => names.filter((_, i) => i % rows === r).map((n, i, row) => i < row.length - 1 ? n.padEnd(w) : n).join('')).join('\n'); } const size = n => HOME.includes(n) ? 96 : n in this.files ? this.files[n].length : 4096 * (n.length * 7 % 90 + 3);
-      return [...(one in live() ? [] : ['total ' + (q.length ? names.reduce((t, n) => t + Math.ceil(size(n) / 4096) * 8, 0) : 0)]), ...names.map(n => (HOME.includes(n) ? n === 'Public' ? 'drwxr-xr-x+ 3' : 'drwx------+ 3' : '-rw-r--r--  1') + ' you  staff  ' + String(size(n)).padStart(7) + ' ' + when + ' ' + n)].join('\n');
+      const f = a.filter(x => x[0] === '-').join(''), p = a.find(x => x[0] !== '-') ?? '.', q = path(p), one = file(p); if (/[^-la1]/.test(f)) return '(Here you can use: ls, ls -l, ls <folder>)'; const isFile = one != null && hasOwn(live(), one); if (!folder(q) && !isFile) return none('ls', p);
+      this.w.emit?.('fs', 'bsd', 'apfs', isFile ? 'stat ' + one : 'readdir ' + (q.length ? q[0] : '~'), 'kernel', isFile ? 1 : 2);
+      const names = isFile ? [one] : !q.length ? HOME : q[0] === 'Desktop' ? Object.keys(live()).sort() : [], d = this.now(), when = `${MONTHS[d.getMonth()].slice(0, 3)} ${String(d.getDate()).padStart(2)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+      if (!f.includes('l')) { const room = v.cols || 80, w = Math.floor((Math.max(0, ...names.map(n => n.length)) + 8) / 8) * 8, k = f.includes('1') || room < w * 2 ? 1 : Math.floor(room / w), rows = Math.ceil(names.length / k); return Array.from({length: rows}, (_, r) => names.filter((_, i) => i % rows === r).map((n, i, row) => i < row.length - 1 ? n.padEnd(w) : n).join('')).join('\n'); } const size = n => HOME.includes(n) ? 96 : hasOwn(this.files, n) ? this.files[n].length : 4096 * (n.length * 7 % 90 + 3);
+      return [...(isFile ? [] : ['total ' + (q.length ? names.reduce((t, n) => t + Math.ceil(size(n) / 4096) * 8, 0) : 0)]), ...names.map(n => (HOME.includes(n) ? n === 'Public' ? 'drwxr-xr-x+ 3' : 'drwx------+ 3' : '-rw-r--r--  1') + ' you  staff  ' + String(size(n)).padStart(7) + ' ' + when + ' ' + n)].join('\n');
     }
-    if (c === 'cat') { if (!a.length) return '(Here you can use: cat <file>)'; const f = file(a[0]); return folder(path(a[0])) ? `cat: ${a[0]}: Is a directory` : f in this.files ? this.files[f] : f in live() ? '(This file is not plain text.)' : none('cat', a[0]); }
+    if (c === 'cat') { if (!a.length) return '(Here you can use: cat <file>)'; const f = file(a[0]); return folder(path(a[0])) ? `cat: ${a[0]}: Is a directory` : f != null && hasOwn(this.files, f) ? this.files[f] : f != null && hasOwn(live(), f) ? '(This file is not plain text.)' : none('cat', a[0]); }
     if (c === 'sysctl') { const n = a[0] === '-n', k = a[n ? 1 : 0]; if (!k) return '(Here you can use: sysctl hw.ncpu, hw.memsize, hw.model)'; return k in SYSCTL ? (n ? '' : k + ': ') + SYSCTL[k] : `sysctl: unknown oid '${k}'`; }
     if (['touch', 'rm', 'cp'].includes(c)) for (let i = 0; i < a.length; i++) if (a[i][0] !== '-') { const f = file(a[i]); if (!f) return c === 'rm' || c === 'cp' && i < 2 ? none(c, a[i]) : only; a[i] = f; }
     if (['touch', 'rm'].includes(c) && a.length > 1 && a[0][0] !== '-') return '(One file at a time here.)';
@@ -191,8 +205,8 @@ class MacOS {
     if (REAL.has(c)) return `(${c} is a real command, but this page does not act it out. Type help to see what works here.)`;
     let r = this.w.run('', [c, ...a]).replace('T8103', 'T6000').replace('your-mac.local', 'macbook-pro.local'); if (r.startsWith('(This pretend Terminal does not know')) r = 'zsh: command not found: ' + c; if (c === 'help') r = 'cd <folder>  pwd  ls -l  cat <file>  echo  date\n' + r;
     if (c === 'vm_stat') r = r.replace(/^([^:\n]+:)\s+(\d+)\.$/gm, (_, k, n) => { const real = String(/^Pages/.test(k) ? Math.max(0, n * 16384 - (n > 0 ? k.length * 397 % 9000 : 0)) : n); return k.padEnd(50 - real.length) + real + '.'; }); // 64 simulated pages stand for the 1,048,576 of a 16 GB Mac
-    if (c === 'cp' && !r && a[2] in live()) { if (a[1] in this.files) this.files[a[2]] = this.files[a[1]]; else delete this.files[a[2]]; }   // a copy holds the same words
-    for (const f in this.files) if (!live()[f]) delete this.files[f]; this.sync(); return r;
+    if (c === 'cp' && !r && hasOwn(live(), a[2])) { if (hasOwn(this.files, a[1])) this.files[a[2]] = this.files[a[1]]; else delete this.files[a[2]]; }   // a copy holds the same words
+    for (const f of Object.keys(this.files)) if (!hasOwn(live(), f)) delete this.files[f]; this.sync(); return r;
   }
   calcKey(k) {
     const c = this.calc; if (!k) return; this.dirty = true;
@@ -230,11 +244,15 @@ class MacOS {
       const qos = kind === 'ai' ? 'BG' : kind === 'poll' ? 'FG' : 'IN';
       const pid = this.w.next++;
       this.w.procs.set(pid, {pid, id: 'work', name, ppid: 1, user: 'you'});
-      const nThreads = kind === 'poll' ? 6 : 8;
-      for (let i = 0; i < nThreads; i++) {
-        this.w.sched.add(kind === 'poll'
-          ? {proc: 'work', qos, run: 900, sleep: 1500, name: 'Polling loop'}
-          : {proc: 'work', qos, name});
+      if (kind === 'ai') {
+        this.w.sched.burst('work', 'BG', 12, 'event wake');
+      } else {
+        const nThreads = kind === 'poll' ? 6 : 8;
+        for (let i = 0; i < nThreads; i++) {
+          this.w.sched.add(kind === 'poll'
+            ? {proc: 'work', qos, run: 900, sleep: 1500, name: 'Polling loop'}
+            : {proc: 'work', qos, name});
+        }
       }
       this.w.emit?.('ipc', 'work', qos === 'BG' ? 'sched' : 'mach', name + ' started', qos === 'BG' ? 'app' : 'kernel', kind === 'poll' ? 24 : 4);
     } else if (kind === 'pressure') {
@@ -262,12 +280,12 @@ class MacOS {
         if (this.pollAcc >= 250) {
           this.pollAcc = 0;
           this.w.emit?.('ipc', 'work', 'bsd', 'poll syscall', 'kernel', 18);
-          this.w.metrics.contextSwitches += 4;
         }
       } else if (this.work === 'ai') {
         this.pollAcc = (this.pollAcc || 0) + ms;
         if (this.pollAcc >= 2000) {
           this.pollAcc = 0;
+          this.w.sched.burst('work', 'BG', 12, 'event wake');
           this.w.emit?.('ipc', 'work', 'launchd', 'event wake', 'app', 1);
         }
       } else if (this.work === 'pressure') {
@@ -297,8 +315,14 @@ class MacOS {
   }
   move(x, y) { this.mouse = {x: clamp(x, 0, W), y: clamp(y, 0, H)}; const h = this.hit(this.mouse.x, this.mouse.y)?.id; if (h !== this.over) { this.over = h; this.dirty = true; } if (this.grab) this.grab.at?.(x - this.grab.x, y - this.grab.y, x, y); this.dirty = true; }
   up() { this.grab = null; this.dirty = true; }
-  wheel(d) { const v = this.top(); if (v && 'scroll' in v) { v.scroll = clamp(v.scroll + Math.sign(d) * (v.app === 'terminal' ? -1 : 1), 0, v.app === 'terminal' ? Math.max(0, (v.out?.length || 0) - 5) : Math.max(0, this.w.procs.size - activityFit(v))); this.dirty = true; } }
+  wheel(d) {
+    const v = this.top();
+    if (!v || !('scroll' in v)) return;
+    const max = v.app === 'terminal' ? Math.max(0, termLines(v, this.prompt(v)).length - termFit(v)) : Math.max(0, this.w.procs.size - activityFit(v));
+    v.scroll = clamp(v.scroll + Math.sign(d) * (v.app === 'terminal' ? -1 : 1), 0, max);
+    this.dirty = true;
+  }
 }
 Object.assign(MacOS, {W, H, LARGE, DOCK, NAMES, MAC, TUNES});
-root.MacOS = MacOS; root.MACUI = {W, H, BAR, UI, MONO, DAYS, MONTHS, clamp};
+root.MacOS = MacOS; root.MACUI = {W, H, BAR, UI, MONO, DAYS, MONTHS, clamp, hasOwn, termLines, termFit};
 })(typeof window === 'undefined' ? globalThis : window);

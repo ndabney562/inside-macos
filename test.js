@@ -314,10 +314,16 @@ t('screen: live workloads compare Quiet AI vs Polling AI vs Memory hog', () => {
   const m = desk();
   m.load('ai');
   const aiStart = m.w.metrics.syscalls;
-  for (let i = 0; i < 60; i++) m.tick(50);
+  let sawE = false, sawIdle = false;
+  for (let i = 0; i < 60; i++) {
+    m.tick(50);
+    A(m.w.sched.P.cores.every(k => k.t?.proc !== 'work'));
+    if (m.w.sched.E.cores.some(k => k.t?.proc === 'work')) sawE = true;
+    else sawIdle = true;
+  }
   const aiDelta = m.w.metrics.syscalls - aiStart;
-  A(m.w.sched.P.cores.every(k => k.t?.proc !== 'work'));
-  A(m.w.sched.E.cores.some(k => k.t?.proc === 'work'));
+  A(sawE, 'Quiet AI must run on E cores during event wakes');
+  A(sawIdle, 'Quiet AI must block between event wakes');
 
   m.load('poll');
   const pollStart = m.w.metrics.syscalls;
@@ -485,6 +491,65 @@ t('regressions: TextEdit replace-selection undo, Activity scroll reaches last ro
     if (['windowserver', 'logd', 'mds'].includes(c.proc)) A.equal(c.kernel, false, c.proc + ' must be user space');
     if (c.proc === 'kernel_task' || c.proc === 'kernel') A.equal(c.kernel, true, c.proc + ' must be kernel mode');
   }
+});
+
+t('codex round 1 fixes: screen double-click, micro tick carry, quiet AI bursts, context switches, terminal ls pulse, disk snapshots, wrapped scroll, own keys', () => {
+  // 1. Screen clicks must not arm diveTo('pixel')
+  const mac3d = read('mac3d.js');
+  A(/const divePart = a\.kind === 'key' \? 'keyboard' : a\.kind === 'screen' \? '' : n;/.test(mac3d), 'screen click must not dive to pixel');
+
+  // 2. Micro-mode sub-500us frames carry forward cleanly
+  const s = new Sched(2, 2);
+  s.add({proc: 'app', qos: 'IN', run: 50000, sleep: 1000, name: 'work'});
+  const t0 = s.now;
+  for (let i = 0; i < 600; i++) s.advance(333);
+  A(s.now >= t0 + 190000, `expected scheduler to advance past 190ms, got ${s.now}`);
+
+  // 3. Quiet AI blocks between events (does not keep E-cores pinned forever)
+  const m = desk();
+  m.load('ai');
+  for (let i = 0; i < 10; i++) m.tick(50);
+  const idleBetween = m.w.sched.E.cores.every(c => !c.t || c.t.proc !== 'work');
+  A(idleBetween, 'Quiet AI must block between event wakes');
+
+  // 4. Context switches counted on scheduler transitions (not ID sum)
+  const w = new World(2, 2);
+  const swBefore = w.metrics.contextSwitches;
+  const th = w.sched.add({proc: 'app', qos: 'IN', run: 500, sleep: 500, name: 'toggle'});
+  w.tick(2500);
+  A(w.metrics.contextSwitches > swBefore + 1, 'multiple block/resume cycles in one tick must count each switch');
+  w.sched.remove(th.id);
+
+  // 5. Visible Terminal ls emits readdir/stat telemetry through MacOS.run
+  const term = m.open('terminal');
+  const syscallsBefore = m.w.metrics.syscalls;
+  m.run(term, 'ls Desktop');
+  A(m.w.metrics.syscalls > syscallsBefore, 'visible Terminal ls must emit fs telemetry');
+  A(m.w.pulses.some(p => p.kind === 'fs' && /readdir/.test(p.label)), 'visible Terminal ls must send readdir pulse');
+
+  // 6. Checkpointed snapshot extents remain visible as snap even after live snapshot is removed
+  const mSnap = desk();
+  mSnap.w.fs.create('Keep.txt', 2);
+  const keepExt = [...mSnap.w.fs.live.files['Keep.txt'].ext];
+  mSnap.w.fs.snap();
+  mSnap.w.fs.remove('Keep.txt');
+  mSnap.w.fs.commit();
+  mSnap.w.fs.unsnap();
+  const snapView = SCH.snapshot(mSnap);
+  A(keepExt.every(b => snapView.apfs.blocks[b].state === 'snap'), 'checkpointed snapshot blocks must stay marked snap');
+
+  // 7. Wrapped Terminal scroll limits allow scrolling long lines
+  const mScroll = desk();
+  const tv = mScroll.open('terminal');
+  tv.cols = 30;
+  tv.out = Array.from({length: 4}, () => 'x'.repeat(240));
+  for (let i = 0; i < 40; i++) mScroll.wheel(-100);
+  A(tv.scroll > 5, `wrapped long lines must allow scrolling, got ${tv.scroll}`);
+
+  // 8. Inherited Object prototype keys are not treated as files
+  A.equal(m.run(term, 'cat Desktop/constructor'), 'cat: Desktop/constructor: No such file or directory');
+  A.equal(m.run(term, 'ls Desktop/constructor'), 'ls: Desktop/constructor: No such file or directory');
+  A.equal(m.run(term, 'cp -c Desktop/constructor Desktop/copy.txt'), 'cp: constructor: No such file or directory');
 });
 
 console.log(`${n} passed, ${bad} failed`);

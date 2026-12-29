@@ -211,6 +211,9 @@ function snapshot(os, extra = {}) {
   for (const [name, f] of Object.entries(fs.disk.files)) {
     for (const b of f.ext) mark(b, 'old', name, false);
   }
+  for (const s of fs.disk.snaps || []) {
+    if (s.files) for (const [name, f] of Object.entries(s.files)) for (const b of f.ext) mark(b, 'snap', name, false);
+  }
   for (const b of fs.disk.meta) mark(b, 'old', 'tree', false);
   for (const s of fs.live.snaps) {
     if (s.files) for (const [name, f] of Object.entries(s.files)) for (const b of f.ext) mark(b, 'snap', name, false);

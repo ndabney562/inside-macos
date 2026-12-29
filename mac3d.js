@@ -197,14 +197,14 @@ function tap(a) {
   const n = a.h?.name;
   if (a.h?.xray) { card(n, true); return; }
   const nowT = performance.now();
-  const divePart = a.kind === 'key' ? 'keyboard' : a.kind === 'screen' ? 'screen' : n;
-  const targetScale = SCH.partToScale(divePart);
+  const divePart = a.kind === 'key' ? 'keyboard' : a.kind === 'screen' ? '' : n;
+  const targetScale = divePart ? SCH.partToScale(divePart) : null;
   if (targetScale && lastTap.name === divePart && nowT - lastTap.t < 420 && (any() || targetScale === 'pixel' || targetScale === 'key')) {
     lastTap = {name: '', t: 0};
     return diveTo(targetScale);
   }
   card(n);
-  if (a.kind === 'screen') { lastTap = {name: divePart, t: nowT}; const v = os.top(), fresh = v && (v !== a.top || os.t - v.born < 400), writes = v && ['textedit', 'terminal', 'safari'].includes(v.app) && !os.menu; typing = small && near.on && (!!os.spot || writes && a.win === v); if (!near.on) { if (wideNow() < innerWidth * .72) closer(); } else if (small && v && (fresh || a.win === v) && near.win !== v) { done.add('glass'); closer(v); } else if (near.win && !os.wins.includes(near.win)) closer(); return; }
+  if (a.kind === 'screen') { const v = os.top(), fresh = v && (v !== a.top || os.t - v.born < 400), writes = v && ['textedit', 'terminal', 'safari'].includes(v.app) && !os.menu; typing = small && near.on && (!!os.spot || writes && a.win === v); if (!near.on) { if (wideNow() < innerWidth * .72) closer(); } else if (small && v && (fresh || a.win === v) && near.win !== v) { done.add('glass'); closer(v); } else if (near.win && !os.wins.includes(near.win)) closer(); return; }
   if (near.on) return whole();
   if (a.kind === 'key') { lastTap = {name: divePart, t: nowT}; if (any()) { card('keyboard'); return; } return; }
   if (!n || a.kind === 'pad') return;

@@ -127,8 +127,9 @@ class World {
   tick(us) {
     if (this.power !== 'on') return;
     this.clockUs += us;
-    const prevSegs = this.sched.cl.reduce((s, c) => s + c.cores.reduce((a, k) => a + (k.t ? k.t.id : 0), 0), 0);
+    const prevSw = this.sched.switches;
     this.sched.advance(us);
+    this.metrics.contextSwitches += this.sched.switches - prevSw;
     const cores = [...this.sched.P.cores, ...this.sched.E.cores];
     let kBusy = 0, uBusy = 0, ktBusy = 0;
     const kernProcs = new Set(['kernel', 'windowserver', 'logd', 'mds', 'launchd', 'kernel_task']);
@@ -145,8 +146,6 @@ class World {
     }
     this.metrics.kernelTicks += kBusy;
     this.metrics.userTicks += uBusy;
-    const nextSegs = this.sched.cl.reduce((s, c) => s + c.cores.reduce((a, k) => a + (k.t ? k.t.id : 0), 0), 0);
-    if (nextSegs !== prevSegs) this.metrics.contextSwitches++;
     const zipLoad = this.vm.count('comp') / Math.max(1, this.vm.f.length);
     const targetPct = Math.min(100, Math.round(ktBusy * 24 + zipLoad * 180 + (this.vm.st.swapout > 0 ? 12 : 0)));
     this.metrics.kernelTaskPct = Math.round(this.metrics.kernelTaskPct * 0.8 + targetPct * 0.2);
@@ -209,7 +208,7 @@ class World {
     const procs = () => [...this.procs.values()].sort((x, y) => x.pid - y.pid);
     const pad = (s, n) => String(s).padEnd(n), lp = (s, n) => String(s).padStart(n);
     const usage = s => '(Here you can use: ' + s + ')', KILLED = {none: 'no such process', perm: 'operation not permitted'};
-    const file = n => this.fs.live.files[n], missing = (cmd, n) => cmd + ': ' + n + ': No such file or directory';
+    const file = n => Object.prototype.hasOwnProperty.call(this.fs.live.files, n) ? this.fs.live.files[n] : undefined, missing = (cmd, n) => cmd + ': ' + n + ': No such file or directory';
     switch (c) {
       case 'help': return 'ps  ps -axco pid,ppid,user,comm  top\nkill [-9] <pid>  killall <name>  sudo kill <pid>\nopen -a <app>\nls  touch <file>  rm <file>  cp -c <file> <copy>\ntmutil localsnapshot  tmutil listlocalsnapshots /\nvm_stat  diskutil list  launchctl list\nsysctl hw.pagesize | hw.ncpu\nsw_vers  uname -a  csrutil status  whoami  clear';
       case 'ps':
