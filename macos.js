@@ -98,12 +98,12 @@ class MacOS {
     const trySave = () => { if (fresh) fs.create(f, 1); else fs.edit(f, 0); if (fs.pend > due) fs.commit(); };
     trySave();
     if (fs.xid === was && due > 0) {
-      if (fresh) delete live[f]; else live[f].ext = old;
+      if (fresh) delete live[f]; else live[f].ext = [...old];
       fs.pend = due;
       fs.commit();
       if (fs.xid > was) { was = fs.xid; due = fs.pend; trySave(); }
     }
-    if (fs.xid === was) { if (fresh) delete live[f]; else live[f].ext = old; fs.pend = due; this.query({title: `The document “${f.replace(/\.txt$/, '')}” could not be saved.`, text: 'The disk is full. Delete some files, then try again.', buttons: [['OK']]}); return false; }
+    if (fs.xid === was) { if (fresh) delete live[f]; else live[f].ext = [...old]; fs.pend = due; this.query({title: `The document “${f.replace(/\.txt$/, '')}” could not be saved.`, text: 'The disk is full. Delete some files, then try again.', buttons: [['OK']]}); return false; }
     v.file = f; v.fid = live[f].id; setOwn(this.files, f, v.text); v.saved = v.text;
     this.w.emit?.('fs', 'apfs', 'ssd', 'save ' + f, 'kernel', 6);
     this.say('save', f); return true;

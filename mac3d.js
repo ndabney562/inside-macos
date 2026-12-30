@@ -502,6 +502,7 @@ function diveTo(id) {
   stop();
   activeScale = id;
   deepWorld = w;
+  w.renderedOnce = false;
   near.on = false;
   $('lines').firstElementChild.setAttribute('d', '');
   $('labels').replaceChildren();

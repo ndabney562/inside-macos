@@ -597,6 +597,22 @@ t('fault 1: full-disk save checkpoints pending deletions before retrying', () =>
   A.equal(m.save(v), true, 'save should checkpoint pending deletion and succeed');
   A(!m.ask, 'no full-disk error dialog after checkpointed retry');
   A.equal(m.files[v.file], 'saved after rm');
+
+  // Existing-file save retry that still runs out of space must preserve the original extent
+  const m2 = desk();
+  const v2 = m2.open('textedit');
+  type(m2, 'v1');
+  A.equal(m2.save(v2), true);
+  const f2 = v2.file;
+  const origExt = [...m2.w.fs.live.files[f2].ext];
+  m2.w.fs.create('Fill2.bin', 71);
+  m2.w.fs.commit();
+  A.equal(m2.w.fs.n - m2.w.fs.used().size, 2);
+  m2.w.fs.snap();
+  type(m2, ' edited');
+  A.equal(m2.save(v2), false, 'retry after non-freeing snapshot checkpoint must fail cleanly');
+  A.deepEqual(m2.w.fs.live.files[f2].ext, origExt, 'failed retry must restore original extent without leaking a block');
+  A.equal(m2.w.fs.n - m2.w.fs.used().size, 2, 'free block count must remain intact after failed retry');
 });
 
 t('fault 2: idle kernel_task reading falls all the way to 0%', () => {
@@ -620,6 +636,7 @@ t('fault 4: Pause freezes time-driven scene updates in mac3d.js and scenes.js', 
   A(/if \(timeScale > 0\) diveKeyDown = Math\.max/.test(js), 'diveKeyDown decay must freeze when paused');
   A(/drawMeters\(timeScale > 0 \? rawDt : 0/.test(js), 'drawMeters must pass 0 dt when paused');
   A(/if \(timeScale > 0 \|\| !deepWorld\.renderedOnce\)/.test(js), 'deepWorld.tick must freeze when paused after initial render');
+  A(/w\.renderedOnce = false;/.test(js), 'diveTo must clear renderedOnce so cached dives refresh on entry while paused');
   A(/const sDt = dt => dt > 0 \? Math\.max\(dt, 0\.008\) : 0;/.test(sc), 'scenes.js must preserve dt=0 via sDt');
   A.equal((sc.match(/Math\.max\(dt,\s*0\.008\)/g) || []).length, 1, 'scenes.js must only clamp dt inside sDt helper');
 });
