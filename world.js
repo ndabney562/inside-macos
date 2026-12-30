@@ -37,7 +37,7 @@ class World {
   constructor(...cores) { this.cores = cores; this.reset(); }   // cores: how many fast and efficient ones
   reset() {
     this.power = 'on'; this.loggedIn = true; this.log = []; this.procs = new Map(); this.windows = []; this.next = 500; this.typed = ''; this.ask = this.hung = null; this.page = this.cam = this.locked = false; this.cwd = '/Users/you';
-    this.clockUs = 0; this.pulseSeq = 0; this.pulses = [];
+    this.clockUs = 0; this.pulseSeq = 0; this.pulses = []; this._lastSwapout = 0;
     this.metrics = {syscalls: 0, contextSwitches: 0, kernelTicks: 0, userTicks: 0, kernelTaskPct: 0, ipcCount: 0, lastOp: '', lastKey: 'k', lastKeyCode: 40, lastBits: '01101011'};
     this.sched = new Sched(...this.cores); this.vm = new VM(); this.fs = new APFS(); this.ipc = new IPC();
     this.add('launchd', 1); for (const p of DAEMONS) this.add(p.id, p.pid);
@@ -146,8 +146,11 @@ class World {
     this.metrics.kernelTicks += kBusy;
     this.metrics.userTicks += uBusy;
     const zipLoad = this.vm.count('comp') / Math.max(1, this.vm.f.length);
-    const targetPct = Math.min(100, Math.round(ktBusy * 24 + zipLoad * 180 + (this.vm.st.swapout > 0 ? 12 : 0)));
-    this.metrics.kernelTaskPct = Math.round(this.metrics.kernelTaskPct * 0.8 + targetPct * 0.2);
+    const swapDelta = this.vm.st.swapout - (this._lastSwapout || 0);
+    this._lastSwapout = this.vm.st.swapout;
+    const targetPct = Math.min(100, Math.round(ktBusy * 24 + zipLoad * 180 + (swapDelta > 0 ? 12 : 0)));
+    const nextPct = this.metrics.kernelTaskPct * 0.8 + targetPct * 0.2;
+    this.metrics.kernelTaskPct = targetPct < this.metrics.kernelTaskPct ? Math.floor(nextPct) : Math.round(nextPct);
   }
 
   apply(effect) {

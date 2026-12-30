@@ -96,7 +96,7 @@ function showTools() {
   for (const k of ['lid', 'flip', 'apart', 'color']) $(k).hidden = near.on || inDeep;
   $('whole').hidden = !near.on || inDeep;
   $('all').hidden = !(near.on && near.win) || inDeep;
-  $('type').hidden = !(near.on && small) || inDeep;
+  $('type').hidden = !(small && (near.on || inDeep));
   $('hint').hidden = inDeep || !$('hint').textContent;
   hint();
   if (inDeep) $('hint').hidden = true;
@@ -317,7 +317,7 @@ const spark = new THREE.Points(sparkG, new THREE.ShaderMaterial({transparent: tr
 const wire = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial({color: '#4d7dff', transparent: true, opacity: .55, depthTest: false, blending: THREE.AdditiveBlending})); wire.frustumCulled = false; wire.visible = false; wire.renderOrder = 19; scene.add(wire);
 let run = null;
 function stop() { run = null; spark.visible = wire.visible = false; $('flow').hidden = true; }
-function signal(kind, code) { if (!on.flow || run && run.kind === 'open' && kind === 'click') return; const r = ROUTES[kind]; run = {kind, r, code, t: 0, i: -1, leg: on.slow ? 3.4 : .85}; $('flow').hidden = false; $('flow-steps').replaceChildren(...r.map(s => { const li = document.createElement('li'); li.textContent = s[0]; return li; })); $('flow-note').textContent = kind === 'key' ? `Shown about ${Math.round((r.length * run.leg) / .045 / 10) * 10} times slower than it happens. Path simplified.` : 'Shown much slower than it happens. Path simplified.'; }
+function signal(kind, code) { if (!on.flow || activeScale !== 'mac' || run && run.kind === 'open' && kind === 'click') return; const r = ROUTES[kind]; run = {kind, r, code, t: 0, i: -1, leg: on.slow ? 3.4 : .85}; $('flow').hidden = false; $('flow-steps').replaceChildren(...r.map(s => { const li = document.createElement('li'); li.textContent = s[0]; return li; })); $('flow-note').textContent = kind === 'key' ? `Shown about ${Math.round((r.length * run.leg) / .045 / 10) * 10} times slower than it happens. Path simplified.` : 'Shown much slower than it happens. Path simplified.'; }
 function drawSignal(dt) {
   if (!run) return; const {r} = run, n = r.length; run.t += dt; const i = Math.min(n - 1, Math.floor(run.t / run.leg)); if (i !== run.i) { run.i = i; [...$('flow-steps').children].forEach((li, k) => li.classList.toggle('on', k === i)); $('flow-say').textContent = r[i][2]; if (on.slow) say(r[i][2]); } if (run.t > n * run.leg + (on.slow ? 3 : 2.2)) return stop();
   const pts = []; r.forEach((s, k) => { const p = s[1](run.code); if (k) { const q = pts.at(-1), m = q.clone().add(p).multiplyScalar(.5); m.y += .6; pts.push(m); } pts.push(p); }); const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), u = clamp(run.t / run.leg - .45, 0, n - 1), leg = Math.floor(u), f = Math.min(n - 1, leg + ease(clamp((u - leg) * 1.5, 0, 1))) / (n - 1), p = sparkG.attributes.position;
@@ -539,10 +539,10 @@ function frame(now) {
   const timeScale = SCH.TIME_MODES[timeMode]?.scale ?? 1;
   const dt = rawDt * timeScale;
   simTime += dt;
-  diveKeyDown = Math.max(0, diveKeyDown - rawDt * 3.5);
+  if (timeScale > 0) diveKeyDown = Math.max(0, diveKeyDown - rawDt * 3.5);
   let turn = false;
   if (timeScale > 0) os.tick(dt * 1000);
-  drawMeters(rawDt, now / 1000);
+  drawMeters(timeScale > 0 ? rawDt : 0, now / 1000);
 
   /* Adaptive pixel ratio downscale if sustained frames drop below ~38 FPS */
   if (rawMs > 0 && rawMs < 200) {
@@ -555,8 +555,11 @@ function frame(now) {
   }
 
   if (activeScale !== 'mac' && deepWorld) {
-    const snap = SCH.snapshot(os, {keyDown: diveKeyDown > 0.15, keyChar: diveKeyChar});
-    deepWorld.tick(snap, dt, simTime);
+    if (timeScale > 0 || !deepWorld.renderedOnce) {
+      const snap = SCH.snapshot(os, {keyDown: diveKeyDown > 0.15, keyChar: diveKeyChar});
+      deepWorld.tick(snap, dt, simTime);
+      deepWorld.renderedOnce = true;
+    }
     ctl.update(rawDt);
     if (!still && timeScale > 0) sky.tick(simTime);
     drawDeepLabels();

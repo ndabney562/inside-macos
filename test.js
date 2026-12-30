@@ -583,4 +583,50 @@ t('codex round 2 fixes: between-tick switches, real context changes, completed Q
   A(Object.prototype.hasOwnProperty.call(fs.disk.files, '__proto__'), '__proto__ must survive checkpoint');
 });
 
+t('fault 1: full-disk save checkpoints pending deletions before retrying', () => {
+  const m = desk();
+  // Fill container leaving exactly 2 free blocks so a fresh save + commit fails unless prior deletion checkpoints first
+  m.w.fs.create('Filler.bin', 72);
+  m.w.fs.commit();
+  A.equal(m.w.fs.n - m.w.fs.used().size, 2);
+  const term = m.open('terminal');
+  m.run(term, 'rm Desktop/Filler.bin');
+  A(m.w.fs.pend > 0, 'rm leaves deletion pending until checkpoint');
+  const v = m.open('textedit');
+  type(m, 'saved after rm');
+  A.equal(m.save(v), true, 'save should checkpoint pending deletion and succeed');
+  A(!m.ask, 'no full-disk error dialog after checkpointed retry');
+  A.equal(m.files[v.file], 'saved after rm');
+});
+
+t('fault 2: idle kernel_task reading falls all the way to 0%', () => {
+  const m = desk();
+  m.load('pressure');
+  for (let i = 0; i < 60; i++) m.tick(50);
+  A(m.w.metrics.kernelTaskPct > 0, 'kernel_task should rise under memory pressure');
+  m.load('');
+  for (let i = 0; i < 120; i++) m.tick(50);
+  A.equal(m.w.metrics.kernelTaskPct, 0, `idle kernel_task should decay to 0%, got ${m.w.metrics.kernelTaskPct}%`);
+});
+
+t('fault 3: touch keyboard button stays available inside dives', () => {
+  const js = read('mac3d.js');
+  A(/\$\('type'\)\.hidden = !\(small && \(near\.on \|\| inDeep\)\);/.test(js), '#type must stay visible on small/touch screens during dives');
+});
+
+t('fault 4: Pause freezes time-driven scene updates in mac3d.js and scenes.js', () => {
+  const js = read('mac3d.js');
+  const sc = read('scenes.js');
+  A(/if \(timeScale > 0\) diveKeyDown = Math\.max/.test(js), 'diveKeyDown decay must freeze when paused');
+  A(/drawMeters\(timeScale > 0 \? rawDt : 0/.test(js), 'drawMeters must pass 0 dt when paused');
+  A(/if \(timeScale > 0 \|\| !deepWorld\.renderedOnce\)/.test(js), 'deepWorld.tick must freeze when paused after initial render');
+  A(/const sDt = dt => dt > 0 \? Math\.max\(dt, 0\.008\) : 0;/.test(sc), 'scenes.js must preserve dt=0 via sDt');
+  A.equal((sc.match(/Math\.max\(dt,\s*0\.008\)/g) || []).length, 1, 'scenes.js must only clamp dt inside sDt helper');
+});
+
+t('fault 5: signal panel stays hidden during a dive', () => {
+  const js = read('mac3d.js');
+  A(/function signal\(kind, code\) \{\s*if \(!on\.flow \|\| activeScale !== 'mac'/.test(js), 'signal() must return early when activeScale !== mac');
+});
+
 console.log(`${n} passed, ${bad} failed`);

@@ -9,6 +9,7 @@ const TAU = Math.PI * 2;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const lerp = (a, b, k) => a + (b - a) * k;
+const sDt = dt => dt > 0 ? Math.max(dt, 0.008) : 0;
 const C = (c, k = 1) => new THREE.Color(c).multiplyScalar(k);
 const random = seed => () => {
   seed = seed + 0x6d2b79f5 | 0;
@@ -221,7 +222,7 @@ function buildKey(K) {
       const ch = snap.key.char || 'k';
       if (ch !== wasChar) { wasChar = ch; face.paint(ch === ' ' ? '␣' : ch.toUpperCase()); }
       const target = snap.key.down ? 1 : 0;
-      pressAmt = lerp(pressAmt, target, 1 - Math.exp(-Math.max(dt, 0.008) * (target ? 22 : 9)));
+      pressAmt = lerp(pressAmt, target, 1 - Math.exp(-sDt(dt) * (target ? 22 : 9)));
       const y = 4.4 - pressAmt * 1.35;
       top.position.y = y;
       dome.scale.y = 1 - pressAmt * 0.38;
@@ -319,7 +320,7 @@ function buildChip(K) {
         } else if (b.kind === 'cache') {
           to = (busyP + busyE) > 0 ? 0.65 : 0.1;
         }
-        b.heat += (to - b.heat) * (1 - Math.exp(-Math.max(dt, 0.008) * 7));
+        b.heat += (to - b.heat) * (1 - Math.exp(-sDt(dt) * 7));
         b.m.emissive.set(col);
         b.m.emissiveIntensity = 0.18 + b.heat * 2.6;
         b.e.color.copy(C(col, 0.5 + b.heat * 1.1));
@@ -368,7 +369,7 @@ function buildCore(K) {
     tick(snap, dt) {
       const lead = snap.cores.find(c => c.busy) || snap.cores[0];
       const isKernel = !!lead?.kernel;
-      mode = lerp(mode, isKernel ? 1 : 0, 1 - Math.exp(-Math.max(dt, 0.008) * 6));
+      mode = lerp(mode, isKernel ? 1 : 0, 1 - Math.exp(-sDt(dt) * 6));
       col.copy(appCol).lerp(kerCol, mode);
       const busyFrac = snap.cores.filter(c => c.busy).length / Math.max(1, snap.cores.length);
       flow += dt * (0.08 + busyFrac * 0.35);
@@ -377,7 +378,7 @@ function buildCore(K) {
       modeLabel = lead?.busy ? `${isKernel ? 'Kernel mode' : 'User mode'} · ${lead.proc}` : 'Core idle';
       fetchTray.edge.color.copy(col);
       storeTray.edge.color.copy(col);
-      units.forEach(u => { u.hot *= Math.exp(-Math.max(dt, 0.008) * 5); });
+      units.forEach(u => { u.hot *= Math.exp(-sDt(dt) * 5); });
       for (let i = 0; i < T; i++) {
         const q = info[i], u = (q.u + flow) % 1, z0 = (q.lane - 3.5) * 1.45, unit = units[q.unit];
         let x, y, z;
@@ -437,14 +438,14 @@ function buildGate(K) {
     tick(snap, dt, t) {
       const busy = snap.cores.filter(c => c.busy).length / Math.max(1, snap.cores.length);
       const want = snap.power !== 'off' && (snap.key.down || Math.sin(t * (1.2 + busy * 5)) > (0.2 - busy * 0.7));
-      on += ((want ? 1 : 0) - on) * (1 - Math.exp(-Math.max(dt, 0.008) * 10));
+      on += ((want ? 1 : 0) - on) * (1 - Math.exp(-sDt(dt) * 10));
       gm.emissiveIntensity = on * 0.55;
       rims.forEach(m => { m.color.copy(C(on > 0.5 ? HOT : '#7f8fd8', 0.6 + on * 1.2)); });
       barrier.material.opacity = (1 - on) * 0.55;
       E.each((i, v, c) => {
         const a = e[i], open = on > 0.5, stop = -3.5 - a.r * 5.2;
         if (open || a.x > -3.4) a.x += dt * a.v * (open ? 14 : 9);
-        else a.x += (stop - a.x) * (1 - Math.exp(-Math.max(dt, 0.008) * 2));
+        else a.x += (stop - a.x) * (1 - Math.exp(-sDt(dt) * 2));
         if (a.x > 17) a.x -= 34;
         v.set(a.x + Math.sin(t * 5 * a.v + a.s) * 0.22, a.y + Math.sin(t * 6 + a.s * 3) * 0.25, a.z);
         c.lerp(new THREE.Color(HOT), Math.abs(a.x) < 3.4 ? 0 : 0.4);
@@ -484,7 +485,7 @@ function buildAtoms(K) {
     ],
     tick(snap, dt, t) {
       const busy = snap.cores.filter(c => c.busy).length / Math.max(1, snap.cores.length);
-      drift = lerp(drift, snap.power === 'off' ? 0 : 0.25 + busy * 0.9, 1 - Math.exp(-Math.max(dt, 0.008) * 3));
+      drift = lerp(drift, snap.power === 'off' ? 0 : 0.25 + busy * 0.9, 1 - Math.exp(-sDt(dt) * 3));
       at.forEach((a, i) => {
         const w = seed[i];
         now[i].set(a.x + Math.sin(t * 9 + w) * 0.06, a.y + Math.sin(t * 8.1 + w * 2) * 0.06, a.z + Math.sin(t * 7.3 + w * 3) * 0.06);
@@ -506,7 +507,7 @@ function buildAtoms(K) {
         f.v.x += ((rnd() - 0.5) * 140 + drift * 34) * dt;
         f.v.y += (rnd() - 0.5) * 140 * dt;
         f.v.z += (rnd() - 0.5) * 140 * dt;
-        f.v.multiplyScalar(Math.exp(-Math.max(dt, 0.008) * 2.4));
+        f.v.multiplyScalar(Math.exp(-sDt(dt) * 2.4));
         f.p.addScaledVector(f.v, dt);
         for (const k of 'xyz') if (Math.abs(f.p[k]) > W[k] / 2) f.p[k] -= Math.sign(f.p[k]) * W[k];
       }
@@ -660,7 +661,7 @@ function buildPixel(K) {
       {at: () => V(5.6, 6, 5.2), text: () => 'RGB color strips'}
     ],
     tick(snap, dt, t) {
-      open = lerp(open, snap.pixel.open, 1 - Math.exp(-Math.max(dt, 0.008) * 8));
+      open = lerp(open, snap.pixel.open, 1 - Math.exp(-sDt(dt) * 8));
       glass.forEach((m, k) => m.material.color.set(cols[k]).multiplyScalar(0.18 + open * 1.05));
       dot.material.color.setScalar(0.08 + open);
       shine.material.opacity = open * 0.6;
@@ -711,7 +712,7 @@ function buildCrystal(K) {
       {at: () => V(-12, 10, 9), text: () => 'Top polarizer (90°)'}
     ],
     tick(snap, dt, t) {
-      open = lerp(open, snap.pixel.open, 1 - Math.exp(-Math.max(dt, 0.008) * 6));
+      open = lerp(open, snap.pixel.open, 1 - Math.exp(-sDt(dt) * 6));
       const a = Math.asin(Math.sqrt(clamp(open))) * 0.5;
       c.copy(shut).lerp(lit, open);
       rods.forEach((r, i) => {
